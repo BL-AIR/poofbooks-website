@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Poof Loot admin · Poof Books</title>
+<!-- Poof Loot admin (CoWork, 29 Nov 2026). Behind Cloudflare Access (/admin/* and /v1/admin/*); the Worker checks the
+     Access token on every call as well. No analytics, no tag manager, nothing stored on the device. Codes are never
+     shown or sent anywhere: the Worker keeps only their hash and last 4. -->
+<link rel="stylesheet" href="/assets/fonts/fonts.css?v=202611231400">
+<style>
+  :root { --night:#18122B; --surface:#221A3B; --raised:#2A2148; --line:#4A3D6E; --cream:#F4EFE6; --muted:#CFC6E8; --lilac:#B9A3FF; --pink:#FF5FA2; --red:#FF6B6B; --green:#7EE0B0; --amber:#FFC46B; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--night); color:var(--cream); font:15px/1.5 'DM Sans', system-ui, sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; font-weight:800; color:var(--pink); }
+  header p { margin:0; color:var(--muted); font-size:13px; }
+  main { padding:20px 24px 60px; max-width:1400px; margin:0 auto; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:16px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--lilac); font-weight:600; }
+  input, select, textarea { font:inherit; color:var(--cream); background:var(--surface); border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; text-transform:none; letter-spacing:0; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--lilac); outline-offset:1px; }
+  button { font:inherit; font-weight:700; border-radius:999px; padding:8px 16px; cursor:pointer; border:1.5px solid var(--pink); background:var(--pink); color:var(--night); }
+  button.ghost { background:transparent; color:var(--cream); border-color:var(--line); }
+  button.danger { background:transparent; color:var(--red); border-color:var(--red); }
+  button:disabled { opacity:.5; cursor:wait; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--lilac); font-weight:600; padding:8px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:8px; border-bottom:1px solid #332a55; vertical-align:top; }
+  tbody tr.card-row { cursor:pointer; }
+  tbody tr.card-row:hover, tbody tr.card-row.sel { background:var(--surface); }
+  .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .mono { font-family:'Courier New', monospace; }
+  .small { font-size:12px; color:var(--muted); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid var(--line); white-space:nowrap; }
+  .b-active { color:var(--green); border-color:var(--green); } .b-spent { color:var(--muted); } .b-void, .b-refused { color:var(--red); border-color:var(--red); }
+  .b-expired, .b-inactive, .b-unpaid { color:var(--amber); border-color:var(--amber); } .b-pending { color:var(--lilac); border-color:var(--lilac); }
+  .b-test { color:var(--amber); border-color:var(--amber); } .b-live { color:var(--pink); border-color:var(--pink); }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  @media (min-width:1100px) { .layout.open { grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr); } }
+  .panel { background:var(--surface); border:1.5px solid var(--line); border-radius:16px; padding:20px; }
+  .panel h2 { margin:0 0 4px; font-size:20px; }
+  .panel h3 { margin:22px 0 8px; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--lilac); }
+  dl.kv { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; margin:0; font-size:14px; }
+  dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-word; }
+  .actions { display:grid; gap:14px; }
+  .act { background:var(--raised); border-radius:12px; padding:12px 14px; display:grid; gap:8px; }
+  .act b { font-size:14px; } .act .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .act input[type=text], .act textarea { width:100%; }
+  .msg { margin:10px 0 0; font-size:14px; } .msg.ok { color:var(--green); } .msg.err { color:var(--red); }
+  .warn { color:var(--amber); }
+  details summary { cursor:pointer; color:var(--lilac); font-size:13px; margin-top:16px; }
+  .empty { color:var(--muted); padding:20px 8px; }
+  .table-wrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Poof Loot admin</h1>
+  <p>Find a card, see its ledger, resend, adjust, cancel or refund. Codes are never shown here.</p>
+</header>
+<main>
+  <form class="bar" data-search>
+    <label>Search<input type="search" name="q" placeholder="Last 4, PL-reference or email" size="30" autocomplete="off" spellcheck="false"></label>
+    <label>Status<select name="status">
+      <option value="">Any</option><option>active</option><option>spent</option><option>pending</option><option>unpaid</option>
+      <option>refused</option><option>expired</option><option>void</option><option>inactive</option></select></label>
+    <label>Mode<select name="env"><option value="">Both</option><option value="production">Live</option><option value="sandbox">Test</option></select></label>
+    <button type="submit">Search</button>
+    <span class="small" data-count></span>
+  </form>
+
+  <div class="layout" data-layout>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Reference</th><th>Mode</th><th>Status</th><th>Card</th><th class="num">Value</th><th class="num">Balance</th><th>Bought by</th><th>For</th><th>Send date</th><th>Expires</th></tr></thead>
+        <tbody data-rows><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <section class="panel" data-detail hidden></section>
+  </div>
+
+  <section class="panel" style="margin-top:32px;max-width:640px">
+    <h2>Refund a book order</h2>
+    <p class="small">The whole order. Any Poof Loot part goes back on the card; the rest goes back to the payment card through Stripe. Record it in Zoho Books and the CRM by hand afterwards (you'll get an email reminding you).</p>
+    <form class="act" data-order-refund style="margin-top:10px">
+      <div class="row"><label style="flex:0 0 auto">Order number<input type="text" name="ref" placeholder="PB-XXXXXX" size="14" autocomplete="off" spellcheck="false"></label></div>
+      <label>Why (kept with the order)<input type="text" name="note" maxlength="500" autocomplete="off"></label>
+      <div class="row"><button type="submit" class="danger">Refund the whole order</button></div>
+      <p class="msg" data-order-msg hidden></p>
+    </form>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var API = '/v1/admin/giftcards';
+  var current = null;   // the card open in the panel
+
+  function aud(c) { var n = (Number(c) || 0) / 100; return (n < 0 ? '−' : '') + 'A$' + Math.abs(n).toFixed(2); }
+  function when(iso, dateOnly) {
+    if (!iso) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) iso += 'T00:00:00+11:00';
+    var d = new Date(iso); if (isNaN(d)) return String(iso);
+    var o = dateOnly ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Melbourne' }
+                     : { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Melbourne' };
+    return new Intl.DateTimeFormat('en-AU', o).format(d);
+  }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'class') e.className = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (k) { if (k != null) e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
+    return e;
+  }
+  function badge(text, cls) { return el('span', { class: 'badge ' + (cls || ''), text: text }); }
+  function modeBadge(env) { return env === 'production' ? badge('Live', 'b-live') : badge('Test', 'b-test'); }
+  function api(path, opts) {
+    return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}))
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) {}
+          if (r.status === 403) throw new Error('Not allowed. Sign in through Cloudflare Access with the admin email, then reload.');
+          if (!j) throw new Error('Unexpected reply (' + r.status + '). If you were signed out, reload the page.');
+          if (!r.ok && !j.ok) throw new Error(j.error || j.message || ('Error ' + r.status));
+          return j;
+        });
+      });
+  }
+
+  /* ---------- list ---------- */
+  function search() {
+    var f = $('[data-search]');
+    var p = new URLSearchParams();
+    ['q', 'status', 'env'].forEach(function (k) { var v = f[k].value.trim(); if (v) p.set(k, v); });
+    var body = $('[data-rows]');
+    body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'Loading…' })]));
+    return api(API + (p.toString() ? '?' + p : '')).then(function (j) {
+      var cards = j.cards || [];
+      $('[data-count]').textContent = cards.length + (cards.length === 200 ? '+ cards (showing the newest 200)' : cards.length === 1 ? ' card' : ' cards');
+      if (!cards.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'No cards match.' })])); return; }
+      body.replaceChildren.apply(body, cards.map(function (c) {
+        var tr = el('tr', { class: 'card-row' + (current && current.id === c.id ? ' sel' : ''), tabindex: '0' }, [
+          el('td', { class: 'mono', style: 'white-space:nowrap', text: c.purchase_ref || '' }),
+          el('td', {}, [modeBadge(c.env)]),
+          el('td', {}, [badge(c.status, 'b-' + c.status)]),
+          el('td', { class: 'mono', text: c.code_last4 ? '••••' + c.code_last4 : '' }),
+          el('td', { class: 'num', text: aud(c.initial_cents) }),
+          el('td', { class: 'num', text: aud(c.balance_cents) }),
+          el('td', {}, [c.purchaser_name || '', el('div', { class: 'small', text: c.purchaser_email || '' })]),
+          el('td', {}, [c.recipient_name || '', el('div', { class: 'small', text: c.recipient_email || '' })]),
+          el('td', {}, [when(c.deliver_on, true), el('div', { class: 'small', text: c.delivered_at ? 'sent ' + when(c.delivered_at) : (c.delivery_status || '') })]),
+          el('td', { text: when(c.expires_at, true) })
+        ]);
+        tr.dataset.id = c.id;
+        tr.addEventListener('click', function () { open(c.id); });
+        tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') open(c.id); });
+        return tr;
+      }));
+    }).catch(function (e) {
+      body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty' }, [el('span', { class: 'warn', text: e.message })])]));
+    });
+  }
+
+  /* ---------- one card ---------- */
+  var SHOWN = ['id', 'env', 'status', 'kind', 'code_last4', 'initial_cents', 'balance_cents', 'purchase_ref', 'purchaser_name', 'purchaser_email',
+    'recipient_name', 'recipient_email', 'send_to_me', 'message', 'deliver_on', 'delivered_at', 'delivery_status', 'receipt_status', 'created_at',
+    'issued_at', 'expires_at', 'refund_status', 'refund_cents', 'refund_at', 'refund_note', 'refund_id'];
+  function open(id) {
+    var panel = $('[data-detail]');
+    panel.hidden = false; $('[data-layout]').classList.add('open');
+    panel.replaceChildren(el('p', { class: 'small', text: 'Loading…' }));
+    Array.prototype.forEach.call(document.querySelectorAll('tr.card-row'), function (tr) { tr.classList.toggle('sel', tr.dataset.id === id); });
+    return api(API + '/' + encodeURIComponent(id)).then(function (j) { current = j.card; render(j); })
+      .catch(function (e) { panel.replaceChildren(el('p', { class: 'msg err', text: e.message })); });
+  }
+  function kv(pairs) {
+    var dl = el('dl', { class: 'kv' });
+    pairs.forEach(function (p) { if (p[1] === '' || p[1] == null) return; dl.appendChild(el('dt', { text: p[0] })); dl.appendChild(el('dd', {}, [p[1]])); });
+    return dl;
+  }
+  function render(j) {
+    var c = j.card, panel = $('[data-detail]');
+    var head = el('div', {}, [
+      el('h2', {}, [c.purchase_ref + ' ', modeBadge(c.env), ' ', badge(c.status, 'b-' + c.status)]),
+      el('p', { class: 'small', text: aud(c.balance_cents) + ' left of ' + aud(c.initial_cents) + (c.code_last4 ? ' · card ••••' + c.code_last4 : ' · no code yet') })
+    ]);
+    var who = kv([
+      ['Bought by', c.purchaser_name ? c.purchaser_name + ' <' + (c.purchaser_email || '') + '>' : ''],
+      ['For', c.send_to_me ? 'Themselves' : (c.recipient_name ? c.recipient_name + ' <' + (c.recipient_email || '') + '>' : '')],
+      ['Note', c.message || ''],
+      ['Bought', when(c.issued_at || c.created_at)],
+      ['Send date', when(c.deliver_on, true)],
+      ['Card email', c.delivered_at ? 'sent ' + when(c.delivered_at) : (c.delivery_status || 'not sent yet')],
+      ['Receipt email', c.receipt_status || ''],
+      ['Expires', when(c.expires_at, true)],
+      ['Refundable until', j.refundableUntil ? j.refundableUntil + (j.refundable ? '' : ' (not refundable now)') : ''],
+      ['Refund', c.refund_status ? c.refund_status + (c.refund_cents ? ', ' + aud(c.refund_cents) : '') + (c.refund_at ? ', ' + when(c.refund_at) : '') : ''],
+      ['Refund note', c.refund_note || '']
+    ]);
+    var ledger = el('table', {}, [
+      el('thead', {}, [el('tr', {}, [el('th', { text: 'When' }), el('th', { text: 'What' }), el('th', { class: 'num', text: 'Amount' }), el('th', { text: 'Order' }), el('th', { text: 'By / note' })])]),
+      el('tbody', {}, (j.ledger || []).map(function (t) {
+        return el('tr', {}, [el('td', { class: 'small', text: when(t.created_at) }), el('td', { text: t.type }), el('td', { class: 'num', text: aud(t.amount_cents) }),
+          el('td', { class: 'mono', text: t.order_ref || '' }), el('td', { class: 'small', text: [t.created_by, t.note].filter(Boolean).join(' · ') })]);
+      }))
+    ]);
+    var holds = (j.holds || []).filter(function (h) { return h.status === 'held'; });
+    var kids = [head, who, el('h3', { text: 'Ledger' }), ledger,
+      el('p', { class: 'small ' + (j.balanced ? '' : 'warn'), text: j.balanced ? 'Ledger adds up to the balance.' : 'Warning: the ledger adds up to ' + aud(j.ledgerTotal) + ', not the balance ' + aud(c.balance_cents) + '. Tell Claude Code.' })];
+    if (holds.length) kids.push(el('p', { class: 'warn', text: 'A checkout is holding ' + aud(holds[0].amount_cents) + ' for order ' + holds[0].order_ref + ' right now. Cancel and refund wait until it finishes (up to 40 minutes).' }));
+    kids.push(el('h3', { text: 'Actions' }), actions(c, j));
+    var all = el('details', {}, [el('summary', { text: 'All fields' }), kv(Object.keys(c).filter(function (k) { return SHOWN.indexOf(k) < 0 || k === 'id'; }).map(function (k) { return [k, c[k] == null ? '' : String(c[k])]; }))]);
+    kids.push(all);
+    panel.replaceChildren.apply(panel, kids);
+  }
+
+  function actForm(title, help, fields, btnText, btnClass, run) {
+    var msg = el('p', { class: 'msg', hidden: '' });
+    var btn = el('button', { type: 'submit', class: btnClass || '', text: btnText });
+    var f = el('form', { class: 'act' }, [el('b', { text: title }), help ? el('span', { class: 'small', text: help }) : null].concat(fields).concat([el('div', { class: 'row' }, [btn]), msg]));
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); msg.hidden = true;
+      var p = run(f); if (!p) return;
+      btn.disabled = true;
+      p.then(function (text) { msg.className = 'msg ok'; msg.textContent = text; msg.hidden = false; })
+       .catch(function (e) { msg.className = 'msg err'; msg.textContent = e.message; msg.hidden = false; })
+       .then(function () { btn.disabled = false; });
+    });
+    return f;
+  }
+  function noteField() { return el('label', {}, ['Why (kept in the ledger)', el('input', { type: 'text', name: 'note', maxlength: '500', autocomplete: 'off' })]); }
+  function post(c, action, body) { return api(API + '/' + encodeURIComponent(c.id) + '/' + action, { method: 'POST', body: JSON.stringify(body || {}) }); }
+  function after(c) { return Promise.all([open(c.id), search()]); }
+
+  function actions(c, j) {
+    var live = ['active', 'spent'].indexOf(c.status) >= 0;
+    if (!live) return el('p', { class: 'small', text: 'This card is ' + c.status + ': there is nothing to do with it.' });
+    var box = el('div', { class: 'actions' });
+    box.appendChild(actForm('Resend the card email', 'Sends ' + (c.send_to_me ? 'the buyer' : c.recipient_name || 'the recipient') + ' a NEW code; the old code stops working at once. Use it when a code is lost.', [], 'Resend with a new code', 'ghost', function () {
+      if (!window.confirm('Send a new code to ' + (c.recipient_email || 'the recipient') + '? The old code will stop working.')) return null;
+      return post(c, 'resend').then(function (r) { after(c); return r.message || 'Sent.'; });
+    }));
+    box.appendChild(actForm('Adjust the balance', 'Add or take off an amount, e.g. 5 or -5 (dollars). For goodwill or to fix a mistake.', [
+      el('label', {}, ['Amount in dollars', el('input', { type: 'number', name: 'amt', step: '0.01', inputmode: 'decimal', style: 'width:10em' })]), noteField()
+    ], 'Adjust', 'ghost', function (f) {
+      var cents = Math.round(Number(f.amt.value) * 100);
+      if (!cents) return Promise.reject(new Error('Please give an amount, e.g. 5 or -5.'));
+      if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
+      if (!window.confirm((cents > 0 ? 'Add ' : 'Take off ') + aud(Math.abs(cents)) + (cents > 0 ? ' to ' : ' from ') + c.purchase_ref + '?')) return null;
+      return post(c, 'adjust', { amountCents: cents, note: f.note.value.trim() }).then(function (r) { after(c); return 'Done. New balance ' + aud(r.balanceCents) + '.'; });
+    }));
+    if (j.refundable) box.appendChild(actForm('Refund to the buyer', 'Cancels the card and refunds its whole balance (' + aud(c.balance_cents) + ') to the card the buyer paid with. Only within 180 days of purchase.', [noteField()], 'Refund ' + aud(c.balance_cents), 'danger', function (f) {
+      if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
+      if (!window.confirm('Cancel ' + c.purchase_ref + ' and refund ' + aud(c.balance_cents) + ' to ' + (c.purchaser_name || 'the buyer') + '’s card? This can’t be undone.')) return null;
+      return post(c, 'refund', { note: f.note.value.trim() }).then(function (r) { after(c); return 'Refunded ' + aud(r.refundCents) + ' (Stripe: ' + r.refundStatus + '). The card is cancelled.'; });
+    }));
+    box.appendChild(actForm('Cancel the card (no refund)', 'The balance goes to zero and the code stops working. Nothing is paid back. For fraud, or after a refund made by hand.', [noteField()], 'Cancel the card', 'danger', function (f) {
+      if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
+      if (!window.confirm('Cancel ' + c.purchase_ref + ' with no refund? ' + aud(c.balance_cents) + ' will be lost. This can’t be undone.')) return null;
+      return post(c, 'void', { note: f.note.value.trim() }).then(function () { after(c); return 'Cancelled.'; });
+    }));
+    return box;
+  }
+
+  /* ---------- order refund ---------- */
+  $('[data-order-refund]').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = ev.currentTarget, msg = $('[data-order-msg]'), btn = f.querySelector('button');
+    var ref = f.ref.value.trim().toUpperCase(), note = f.note.value.trim();
+    function say(t, ok) { msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.textContent = t; msg.hidden = false; }
+    if (!/^(PB|TEST)-[A-Z0-9]{6}$/.test(ref)) { say('Order numbers look like PB-XXXXXX (or TEST-XXXXXX).'); return; }
+    if (!note) { say('Please write a note saying why.'); return; }
+    if (!window.confirm('Refund the whole of order ' + ref + '? This can’t be undone.')) return;
+    btn.disabled = true;
+    api('/v1/admin/orders/' + encodeURIComponent(ref) + '/refund', { method: 'POST', body: JSON.stringify({ note: note }) }).then(function (r) {
+      say('Refunded: ' + aud(r.giftCents) + ' back on Poof Loot, ' + aud(r.cardCents || 0) + ' to the payment card (Stripe: ' + r.refundStatus + ').' + (r.warnings && r.warnings.length ? ' ' + r.warnings.join(' ') : ''), !(r.warnings && r.warnings.length));
+      search();
+    }).catch(function (e) { say(e.message); }).then(function () { btn.disabled = false; });
+  });
+
+  $('[data-search]').addEventListener('submit', function (ev) { ev.preventDefault(); search(); });
+  search();
+})();
+</script>
+</body>
+</html>
