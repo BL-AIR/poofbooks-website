@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Admin · Poof Books</title>
+<!-- Admin home (CoWork, 30 Nov 2026). Behind Cloudflare Access (/admin/*, Big Daddy only), like the other admin pages.
+     A menu for now; dashboards later. No analytics, no tag manager, nothing stored on the device.
+     Links: Poof Loot admin, Detective Dick's Case File (/open-a-case/case-file/, its own Access path), title review
+     pages (private claude.ai artifacts: open in Blair's signed-in Claude), paid review management (not built yet). -->
+<link rel="icon" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css?v=202611231400">
+<style>
+  :root { --night:#18122B; --surface:#221A3B; --raised:#2A2148; --line:#4A3D6E; --cream:#F4EFE6; --muted:#CFC6E8; --lilac:#B9A3FF; --pink:#FF5FA2; --amber:#FFC46B; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--night); color:var(--cream); font:15px/1.5 'DM Sans', system-ui, sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header img { height:40px; width:auto; }
+  header h1 { margin:0; font-size:22px; font-weight:800; color:var(--pink); }
+  header p { margin:0; color:var(--muted); font-size:13px; }
+  main { padding:28px 24px 60px; max-width:1200px; margin:0 auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:20px; }
+  .tile { position:relative; display:flex; flex-direction:column; background:var(--surface); border:1.5px solid var(--line); border-radius:18px;
+          padding:20px 20px 18px; min-height:230px; overflow:hidden; color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
+  a.tile:hover, a.tile:focus-visible { border-color:var(--pink); transform:translateY(-2px); outline:none; }
+  .tile .fig { position:absolute; right:-6px; bottom:0; height:170px; width:auto; opacity:.95; pointer-events:none; }
+  .tile .body { position:relative; max-width:60%; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .eyebrow { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--lilac); font-weight:700; }
+  .tile h2 { margin:0; font-size:20px; line-height:1.2; }
+  .tile p { margin:0; font-size:13.5px; color:var(--muted); }
+  .go { margin-top:auto; padding-top:10px; font-weight:700; color:var(--pink); font-size:14px; }
+  .sub { display:flex; flex-direction:column; gap:4px; margin-top:auto; padding-top:10px; position:relative; }
+  .sub a { color:var(--pink); font-weight:700; font-size:14px; text-decoration:none; }
+  .sub a:hover { text-decoration:underline; }
+  .sub span { font-size:12px; color:var(--muted); font-weight:400; }
+  .tile.soon { border-style:dashed; }
+  .tile.soon .go { color:var(--amber); }
+  .ext::after { content:" ↗"; font-weight:400; }
+  footer { max-width:1200px; margin:0 auto; padding:0 24px 40px; color:var(--muted); font-size:12px; }
+  @media (max-width:520px) { .tile .fig { height:150px; } .tile .body { max-width:68%; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="/assets/logo.svg" alt="Poof Books" width="120" height="40">
+  <h1>Admin</h1>
+  <p>Big Daddy's back office. Signed in through Cloudflare.</p>
+</header>
+<main>
+  <div class="grid">
+    <a class="tile" href="/admin/gift-cards/">
+      <img class="fig" src="/assets/curators/cutouts/Voula.webp" alt="" loading="lazy">
+      <div class="body">
+        <span class="eyebrow">Gift cards</span>
+        <h2>Poof Loot admin</h2>
+        <p>Find a card and its ledger. Resend, adjust, cancel or refund. Refund a book order. Make printed batches and activate cards when they're sold.</p>
+        <span class="go">Open →</span>
+      </div>
+    </a>
+
+    <a class="tile" href="/open-a-case/case-file/">
+      <img class="fig" src="/assets/curators/cutouts/Dick-magnifier.webp" alt="" loading="lazy">
+      <div class="body">
+        <span class="eyebrow">Missing titles</span>
+        <h2>Detective Dick's Case File</h2>
+        <p>Readers' "Open a Case" requests for books we don't stock. Investigate, then reply with Found, Replacement or Not found.</p>
+        <span class="go">Open →</span>
+      </div>
+    </a>
+
+    <div class="tile">
+      <img class="fig" src="/assets/curators/cutouts/BigDaddy.webp" alt="" loading="lazy">
+      <div class="body">
+        <span class="eyebrow">New titles</span>
+        <h2>Title reviews</h2>
+        <p>Include, exclude or leave for later, with cover and description. Opens in Claude (sign in there).</p>
+        <div class="sub">
+          <a class="ext" href="https://claude.ai/artifact/7fFXCWM2wkaSoAGj8qkvRu" target="_blank" rel="noopener noreferrer">5PSG new titles</a><span>26 Nov 2026 · done</span>
+          <a class="ext" href="https://claude.ai/artifact/7syCgY356nn93KWgy25VMW" target="_blank" rel="noopener noreferrer">Edelweiss titles</a><span>16 Nov 2026 · done</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile soon" aria-disabled="true">
+      <img class="fig" src="/assets/curators/cutouts/Pansy.webp" alt="" loading="lazy">
+      <div class="body">
+        <span class="eyebrow">Commissioned reviews</span>
+        <h2>Paid review management</h2>
+        <p>Commission a reviewer, send their private link, approve the edit and publish the curator's version.</p>
+        <span class="go">Not built yet</span>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>Dashboards to come.</footer>
+</body>
+</html>

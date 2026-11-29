@@ -103,6 +103,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       var where = d.sendToMe ? 'your email' : esc(d.recipientName) + '’s email';
       show('<p class="lead"><b>$' + Math.round(d.amountCents / 100) + ' Book Bucks</b> of Poof Loot goes to ' + (d.sendToMe ? 'you' : '<b>' + esc(d.recipientName) + '</b>') + ' ' + when + '.</p>' +
            '<p>The code is in ' + where + (d.deliverOn && d.deliverOn !== today() ? ' (once it\'s sent)' : '') + '. We never show it here. Your receipt is on its way to you' + (d.ref ? ' (order ' + esc(d.ref) + ')' : '') + '.</p>' +
+           (today() < '2027-01-04' ? '<p class="loot-note"><b>Book Bucks can be spent once the shelves open on 4 January 2027.</b></p>' : '') +
            (d.expires ? '<p class="loot-note">Expires ' + esc(d.expires) + '. No fees, ever.</p>' : ''));
       voula();
       document.querySelector('[data-t-test]').hidden = !d.test;

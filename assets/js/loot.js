@@ -1,7 +1,7 @@
 /* Poof Loot: the gift card page, /gift-cards/ (28 Nov 2026).
    Backend: poofbooks-pay (Claude Code), README "Poof Loot gift cards". Decisions: PROJECT-LOG.md → Decisions → Gift cards.
-   - Shown only on devices with the till open (cart.js adds html.till-open), when GET /v1/giftcard/config says on and
-     available (Australian visitors; courtesy only: the Worker's card-country check is the real lock).
+   - Open to everyone since 30 Nov 2026 (Blair: gift cards on sale before books; no longer waits for html.till-open),
+     when GET /v1/giftcard/config says on and available (Australian visitors; courtesy only: the Worker's card-country check is the real lock).
    - Recipient name and email and a send date are required before payment (Blair, 28 Nov 2026). "Send it to me" uses
      the buyer's own name and email as the recipient; the send date is still required.
    - Privacy: nothing about the buyer, recipient, amount or message goes to analytics or the dataLayer. Nothing is
@@ -222,6 +222,8 @@
     });
     refreshCustomCard(); refreshSummary();
     tsRender();
+    // Before the shelves open, say when Book Bucks can be spent (hides itself from 4 January 2027).
+    var sf = $('[data-spend-from]'); if (sf) sf.hidden = melbToday() >= '2027-01-04';
   }
 
   function show(which, note) {
@@ -234,7 +236,6 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     noteSource();
-    if (!html.classList.contains('till-open')) { show('closed', 'Poof Loot goes on sale when the shop opens on 4 January 2027.'); return; }
     fetch('/v1/giftcard/config').then(function (r) { return r.json(); }).then(function (c) {
       if (c && c.publishableKey) cfgPk = c.publishableKey;
       if (!c || !c.on) show('closed', 'Poof Loot is coming soon.');
