@@ -470,7 +470,7 @@
       r.addEventListener('change', function () { ship.choice = o.id; showTotals(); });
       var t = document.createElement('span'), b = document.createElement('b'), sm = document.createElement('small');
       b.textContent = o.label;
-      sm.textContent = o.id === 'express' ? 'Tracked, faster.' : o.cents === 0 ? 'Sent straight from our supplier.' : 'Tracked. Priced by weight and size.';
+      sm.textContent = o.eta ? (o.id === 'express' ? 'Tracked, faster. ' : 'Tracked. ') + o.eta + '.' : o.id === 'express' ? 'Tracked, faster.' : o.cents === 0 ? 'Sent straight from our supplier.' : 'Tracked. Priced by weight and size.';
       t.append(b, sm);
       var mo = chgDelivery(o.id);
       lab.append(r, t, money((chg && mo != null ? mo : o.cents) / 100)); box.appendChild(lab);
