@@ -91,7 +91,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
   <div data-loot-open hidden>
     <form id="loot-form" novalidate>
-      <h2 class="loot-step">1. Choose a card</h2>
+      <h2 class="loot-step"><span data-n></span>Choose a card</h2>
       <fieldset class="loot-cards">
         <legend>Card value</legend>
         <label class="loot-pick"><input type="radio" name="amount" value="2500">
@@ -108,7 +108,29 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <span class="loot-custom">$ <input id="loot-custom" type="number" inputmode="numeric" min="20" max="300" step="1" placeholder="20–300" aria-label="Your choice of amount, $20 to $300 in whole dollars"> Book Bucks</span></label>
       </fieldset>
 
-      <h2 class="loot-step">2. Who it's for, and when<small>We email the card on the day you choose, at 8 am Melbourne time.</small></h2>
+      <h2 class="loot-step"><span data-n></span>How should it arrive?</h2>
+      <fieldset class="loot-ways" data-ways>
+        <legend>Email it or post it</legend>
+        <label class="loot-way"><input type="radio" name="way" value="email" checked>
+          <span class="lw-box"><b>Email it</b><span>A code in their inbox on the day you choose.</span></span></label>
+        <label class="loot-way" data-way-post hidden><input type="radio" name="way" value="post">
+          <span class="lw-box"><b>Post it</b><span>A real plastic card, posted tracked by Australia Post.</span></span></label>
+      </fieldset>
+
+      <div data-post hidden>
+        <fieldset class="loot-ways loot-kinds">
+          <legend>How we post it</legend>
+          <label class="loot-way" data-kind-greeting><input type="radio" name="postkind" value="greeting">
+            <span class="lw-box"><b>In a greeting card</b><span data-greet-price>Tracked postage included.</span><span class="lw-more">To anyone in Australia, with your message printed inside.</span></span></label>
+          <label class="loot-way"><input type="radio" name="postkind" value="card_only">
+            <span class="lw-box"><b>Card only</b><span>Free tracked postage.</span><span class="lw-more">We post it to you, so you can give it yourself.</span></span></label>
+        </fieldset>
+        <p class="loot-note" data-no-greetings hidden>Our greeting cards are on their way from the printer. For now we can post the card on its own, to you.</p>
+        <p class="loot-promise" data-promise>Posted tracked within 2 business days.</p>
+      </div>
+
+      <div data-email>
+      <h2 class="loot-step"><span data-n></span>Who it's for, and when<small>We email the card on the day you choose, at 8 am Melbourne time.</small></h2>
       <div class="loot-form">
         <label class="loot-check"><input type="checkbox" id="loot-me"> Send it to me (I'll pass it on myself)</label>
         <div class="row2 loot-to" data-to>
@@ -120,8 +142,41 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <label class="field" for="loot-msg">A message <span class="opt">(optional, shown in the card email)</span>
           <textarea id="loot-msg" maxlength="200" rows="3"></textarea><span class="count" data-count aria-live="polite">0 / 200</span></label>
       </div>
+      </div>
 
-      <h2 class="loot-step">3. From you</h2>
+      <div data-greeting hidden>
+        <h2 class="loot-step"><span data-n></span>Pick a greeting card<small>The plastic card sits inside, beside your message.</small></h2>
+        <fieldset class="loot-greets" data-greets><legend>Greeting card</legend></fieldset>
+
+        <h2 class="loot-step"><span data-n></span>Your message<small>We print it inside the card, just as the preview shows.</small></h2>
+        <div class="loot-msgwrap">
+          <div class="loot-form">
+            <label class="field" for="loot-gname">Their name <span class="opt">(it starts the card: Dear …,)</span><input id="loot-gname" type="text" autocomplete="off" maxlength="80"></label>
+            <label class="field" for="loot-gmsg">Your message
+              <textarea id="loot-gmsg" maxlength="300" rows="6"></textarea><span class="count" data-gcount aria-live="polite">0 / 300</span></label>
+            <label class="field" for="loot-gfrom">From <span class="opt">(how you sign it, e.g. Love, Sam x)</span><input id="loot-gfrom" type="text" autocomplete="off" maxlength="40"><span class="count" data-fcount aria-live="polite">0 / 40</span></label>
+          </div>
+          <figure class="loot-inside" aria-label="Preview of the inside of the greeting card">
+            <div class="li-page"><div class="li-text" data-li-text><p class="li-dear" data-li-dear>Dear …,</p><p class="li-msg" data-li-msg></p><p class="li-from" data-li-from></p></div></div>
+            <figcaption>The inside of the card. <span data-li-warn hidden class="li-warn">That's a little long for the card: we'll print it slightly smaller to fit.</span></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div data-address hidden>
+        <h2 class="loot-step"><span data-n></span><span data-addr-h>Where we post it</span><small data-addr-hint>An Australian address. Theirs, or yours if you'd rather hand it over.</small></h2>
+        <div class="loot-form">
+          <label class="field" for="loot-a1">Street address <input id="loot-a1" type="text" autocomplete="address-line1" maxlength="80"></label>
+          <label class="field" for="loot-a2">Unit, building or PO Box <span class="opt">(optional)</span><input id="loot-a2" type="text" autocomplete="address-line2" maxlength="80"></label>
+          <div class="row3">
+            <label class="field" for="loot-city">Suburb or town <input id="loot-city" type="text" autocomplete="address-level2" maxlength="40"></label>
+            <label class="field" for="loot-state">State <select id="loot-state" autocomplete="address-level1"><option value="">Choose</option></select></label>
+            <label class="field" for="loot-pc">Postcode <input id="loot-pc" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="4" pattern="[0-9]{4}"></label>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="loot-step"><span data-n></span>From you</h2>
       <div class="loot-form">
         <div class="row2">
           <label class="field" for="loot-bname">Your name <input id="loot-bname" type="text" autocomplete="name" maxlength="80" required></label>
@@ -129,7 +184,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         </div>
       </div>
 
-      <p class="loot-summary" data-summary hidden><span><b data-sum-amount></b></span><span>to <b data-sum-who></b></span><span>sent <b data-sum-when></b></span></p>
+      <div class="loot-summary" data-summary hidden><p class="ls-lines" data-sum-lines></p><p class="ls-where"><span>to <b data-sum-who></b></span><span data-sum-when-wrap><span data-sum-verb>sent</span> <b data-sum-when></b></span></p></div>
 
       <div class="loot-pay">
         <div id="loot-ts"></div>
