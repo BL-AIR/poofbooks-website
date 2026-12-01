@@ -78,7 +78,8 @@
     'friends to lovers', 'second chance', 'small town', 'age gap', 'drag queen', 'drag queens', 'world war', 'police officer', 'fake dating',
     'slow burn', 'found family', 'only one bed', 'one bed', 'share a bed', 'sharing a bed', 'fake relationship', 'fake boyfriend', 'fake fiance', 'fake profile',
     'forbidden love', 'older man', 'younger man', 'may december', 'break up', 'breaks up', 'broke up', 'broken heart', 'killed himself',
-    'kill himself', 'took his own life', 'coming of age', 'coming-of-age', 'growing up', 'grew up', 'high school', 'first love', 'boy next door', 'ice hockey'];
+    'kill himself', 'took his own life', 'coming of age', 'coming-of-age', 'growing up', 'grew up', 'high school', 'first love', 'boy next door', 'ice hockey',
+    'green card', 'green cards', 'marriage of convenience', 'fake marriage', 'contract marriage'];
   var GROUPS = [
     // places and the people from them
     'switzerland swiss', 'france french', 'italy italian', 'germany german', 'spain spanish', 'portugal portuguese',
@@ -95,7 +96,7 @@
     'bathhouse hammam sauna steamroom turkishbath baths', 'chef cook', 'doctor physician surgeon medic', 'cop police policeman policeofficer',
     'soldier army military marine troops', 'sailor navy', 'teacher professor tutor', 'priest vicar clergy', 'prince royal royalty',
     'hockey icehockey nhl', 'football soccer', 'aids hiv', 'comingout cameout closet closeted', 'trans transgender',
-    'dragqueen drag', 'happyending happilyeverafter hea', 'enemiestolovers rivals rival', 'slowburn', 'fakedating fakerelationship fakeboyfriend fakefiance', 'forbiddenlove forbidden taboo', 'onlyonebed onebed shareabed sharingabed',
+    'dragqueen drag', 'happyending happilyeverafter hea', 'enemiestolovers rivals rival', 'slowburn', 'fakedating fakerelationship fakeboyfriend fakefiance', 'greencard greencards', 'marriageofconvenience fakemarriage contractmarriage', 'forbiddenlove forbidden taboo', 'onlyonebed onebed shareabed sharingabed',
     'christmas xmas festive yuletide hanukkah holiday holidays', 'sport sports athlete athletes athletic jock jocks',
     'catfish catfished catfishing fakeprofile', 'ghosting', 'breakup heartbreak heartbroken heartbreaking brokenheart brokeup breaksup',
     'loneliness lonliness lonely lonesome isolation isolated solitude', 'suicide suicidal killedhimself killhimself tookhisownlife', 'foundfamily',
