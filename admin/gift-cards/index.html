@@ -683,8 +683,8 @@
      POST /v1/admin/giftcards/gc_…/posted       { tracking } → buyer emailed the first time; again = correct the number
      POST /v1/admin/giftcards/gc_…/cancel       { note }     → before packing only: everything refunded
      POST /v1/admin/giftcards/greetings/sync                 → result, greetings
-     The message is printed from its own window (Print message), laid out on the flat greeting card sheet:
-     210 x 148 mm, message area 78 x 95 mm at 117 mm from the left and 24 mm from the top (CoWork's measurement, 29 Nov). */
+     The message is printed from its own window (Print message) onto an Avery L7166 label (since 2 Dec 2026, greeting
+     cards v2: the label sits upright in a framed window inside the card; see printMessage below). */
   var POST_STATUS = { 'to post': ['to post', 'b-pending'], packed: ['packed', 'b-expired'], posted: ['posted', 'b-active'], cancelled: ['cancelled', 'b-void'] };
   var packedNow = {};   // id → the pack reply, so the "Write on the card" box survives a reload of the list
   function postBadge(s) { var b = POST_STATUS[s] || [s || '', '']; return badge(b[0], b[1]); }
@@ -729,36 +729,85 @@
     lines.forEach(function (t) { var p = d.createElement('p'); p.style.margin = '0 0 6px'; p.innerHTML = t; help.appendChild(p); });   // fixed text only
     var b = d.createElement('button'); b.type = 'button'; b.textContent = 'Print'; b.addEventListener('click', function () { d.defaultView.print(); }); help.appendChild(b);
   }
-  function printMessage(o) {
-    var css = '@page { size: 210mm 148mm; margin: 0; } ' + SCREEN_CSS +
-      '.sheet { position: relative; width: 210mm; height: 148mm; overflow: hidden; } ' +
-      '.area { position: absolute; left: 117mm; top: 24mm; width: 78mm; height: 95mm; overflow: hidden; font-family: "Literata", Georgia, serif; color: #18122B; } ' +
+  /* Print message onto an Avery L7166 label (CoWork, 2 Dec 2026). A4 sheet, 2 across x 3 down, each label 99.1 x 93.1 mm;
+     sheet layout as Avery's two-across family: 4.67 mm side margin, 101.6 mm across, 8.85 mm top margin, 93.1 mm down.
+     The label goes on the card UPRIGHT (93.1 wide x 99.1 tall) in the framed window, so the message is turned 90 degrees on
+     the sheet. Inside the label: 7 mm top/bottom, 6.5 mm sides; Literata "Dear …," 5.2 mm, message 4.1 mm at 1.5, sign-off
+     4.4 mm; shrinks to 80% if needed. Choose which label (1–6) so a part-used sheet isn't wasted; the next one is suggested.
+     Nudge across/down (mm) corrects a printer that prints a little off; "Print the outlines" is for a test on plain paper. */
+  var L7166 = { side: 4.67, top: 8.85, across: 101.6, down: 93.1, w: 99.1, h: 93.1 };
+  var nextLabel = 1, nudge = { x: 0, y: 0 };   // remembered while this page is open (nothing is stored on the device)
+  function printMessage(o, pos) {
+    pos = Math.min(6, Math.max(1, Number(pos) || nextLabel));
+    var css = '@page { size: 210mm 297mm; margin: 0; } ' + SCREEN_CSS +
+      '.sheet { position: relative; width: 210mm; height: 297mm; overflow: hidden; } ' +
+      '.slot { position: absolute; width: ' + L7166.w + 'mm; height: ' + L7166.h + 'mm; box-sizing: border-box; border-radius: 1.5mm; } ' +
+      '.slot.out { border: .25mm dashed #B9A3FF; } .slot.out.on { border: .4mm solid #FF5FA2; } ' +
+      '@media print { .slot.out { border: 0; } .outlines .slot.out { border: .2mm solid #999; } } ' +
+      '.slot .num { position: absolute; left: 2mm; top: 1.5mm; font: 600 3mm "DM Sans", sans-serif; color: #B9A3FF; } @media print { .slot .num { display: none; } } ' +
+      // the turned message box: 93.1 wide x 99.1 tall, centred in the slot and rotated a quarter turn clockwise
+      '.turn { position: absolute; left: ' + ((L7166.w - 93.1) / 2) + 'mm; top: ' + ((L7166.h - 99.1) / 2) + 'mm; width: 93.1mm; height: 99.1mm; transform: rotate(90deg); transform-origin: 50% 50%; } ' +
+      '.area { position: absolute; left: 6.5mm; right: 6.5mm; top: 7mm; bottom: 7mm; overflow: hidden; font-family: "Literata", Georgia, serif; color: #18122B; } ' +
       '.area p { margin: 0; overflow-wrap: anywhere; } ' +
-      '.dear { font-size: 5.2mm; line-height: 1.3; font-weight: 600; margin-bottom: 4.1mm !important; } ' +
+      '.dear { font-size: 5.2mm; line-height: 1.3; font-weight: 600; margin-bottom: 3.6mm !important; } ' +
       '.msg { font-size: 4.1mm; line-height: 1.5; white-space: pre-wrap; } ' +
       '.from { font-size: 4.4mm; line-height: 1.4; font-weight: 600; margin-top: 4.1mm !important; } ' +
-      '@media screen { .area { outline: 1px dotted #FF5FA2; } }';
-    printWindow('Message ' + (o.purchase_ref || ''), css, function (d, sheet, help) {
+      '@media screen { .area { outline: 1px dotted #FF5FA2; } } ' +
+      '.ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0; } .ctl label { display: inline-flex; gap: 6px; align-items: center; } ' +
+      '.ctl select, .ctl input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid #B9A3FF; border-radius: 8px; width: 5.5em; }';
+    printWindow('Message ' + (o.purchase_ref || '') + ' (label ' + pos + ')', css, function (d, sheet, help) {
       helpText(d, help, [
-        '<b>Print message</b> for ' + 'the inside of the greeting card. Print at <b>Actual size (100%)</b>, no scaling, no margins. The dotted pink box shows the message area; it doesn’t print.',
-        'First time? Print on plain A5 paper and hold it against a card to check which way up the card goes in the tray.'
+        '<b>Print message</b> onto an <b>Avery L7166</b> sheet (six labels). Print at <b>Actual size (100%)</b>, A4, no scaling. The label goes on the card <b>upright</b>, so the words run sideways on the sheet.',
+        'First time? Tick <i>Print the outlines</i>, print on plain paper and hold it against a label sheet up to the light. If it’s a little off, nudge it (mm) and test again; tell CoWork the numbers to make them the default.'
       ]);
-      var area = d.createElement('div'); area.className = 'area'; sheet.appendChild(area);
+      var ctl = d.createElement('div'); ctl.className = 'ctl';
+      var selL = d.createElement('label'); selL.textContent = 'Label ';
+      var sel = d.createElement('select'); for (var i = 1; i <= 6; i++) { var op = d.createElement('option'); op.value = i; op.textContent = i + (i % 2 ? ' (left)' : ' (right)'); sel.appendChild(op); }
+      sel.value = String(pos); selL.appendChild(sel); ctl.appendChild(selL);
+      function num(label, key) {
+        var l = d.createElement('label'); l.textContent = label + ' ';
+        var n = d.createElement('input'); n.type = 'number'; n.step = '0.5'; n.min = '-5'; n.max = '5'; n.value = String(nudge[key]);
+        n.addEventListener('input', function () { nudge[key] = Math.max(-5, Math.min(5, Number(n.value) || 0)); place(); });
+        l.appendChild(n); l.appendChild(d.createTextNode(' mm')); ctl.appendChild(l);
+      }
+      num('Nudge across', 'x'); num('Nudge down', 'y');
+      var outL = d.createElement('label'); var out = d.createElement('input'); out.type = 'checkbox';
+      out.addEventListener('change', function () { sheet.classList.toggle('outlines', out.checked); });
+      outL.appendChild(out); outL.appendChild(d.createTextNode(' Print the outlines (test on plain paper)')); ctl.appendChild(outL);
+      help.insertBefore(ctl, help.lastChild);
+      // the six label outlines (screen guide; printed only for a test), and the message in the chosen one
+      var slots = [];
+      for (var k = 1; k <= 6; k++) {
+        var s = d.createElement('div'); s.className = 'slot out'; var nm = d.createElement('span'); nm.className = 'num'; nm.textContent = k; s.appendChild(nm);
+        sheet.appendChild(s); slots.push(s);
+      }
+      var holder = d.createElement('div'); holder.className = 'slot'; sheet.appendChild(holder);
+      var turn = d.createElement('div'); turn.className = 'turn'; holder.appendChild(turn);
+      var area = d.createElement('div'); area.className = 'area'; turn.appendChild(area);
       var p1 = d.createElement('p'); p1.className = 'dear'; p1.textContent = o.dear || ('Dear ' + (o.recipient_name || '') + ','); area.appendChild(p1);
       if (o.message) { var p2 = d.createElement('p'); p2.className = 'msg'; p2.textContent = String(o.message).replace(/\s+$/, ''); area.appendChild(p2); }
       if (o.sign_off) { var p3 = d.createElement('p'); p3.className = 'from'; p3.textContent = o.sign_off; area.appendChild(p3); }
-      // Too long for the area (many line breaks, say)? Shrink a little, down to 80%, rather than cut words off.
+      function at(n) { var c = (n - 1) % 2, r = Math.floor((n - 1) / 2); return { x: L7166.side + c * L7166.across + nudge.x, y: L7166.top + r * L7166.down + nudge.y }; }
+      function place() {
+        var n = Number(sel.value);
+        slots.forEach(function (s, i) { var p = at(i + 1); s.style.left = p.x + 'mm'; s.style.top = p.y + 'mm'; s.classList.toggle('on', i + 1 === n); });
+        var p = at(n); holder.style.left = p.x + 'mm'; holder.style.top = p.y + 'mm';
+        d.title = 'Message ' + (o.purchase_ref || '') + ' (label ' + n + ')';
+        nextLabel = n % 6 + 1;   // suggest the next label for the next order
+      }
+      sel.addEventListener('change', place); place();
+      // Too long for the label (many line breaks, say)? Shrink a little, down to 80%, rather than cut words off.
       d.defaultView.fit = function () {
-        var s = 1;
-        while (area.scrollHeight > area.clientHeight + 1 && s > 0.8) {
-          s -= 0.025;
-          p1.style.fontSize = (5.2 * s) + 'mm';
-          area.querySelectorAll('.msg').forEach(function (e) { e.style.fontSize = (4.1 * s) + 'mm'; });
-          area.querySelectorAll('.from').forEach(function (e) { e.style.fontSize = (4.4 * s) + 'mm'; });
+        var sc = 1;
+        while (area.scrollHeight > area.clientHeight + 1 && sc > 0.8) {
+          sc -= 0.025;
+          p1.style.fontSize = (5.2 * sc) + 'mm';
+          area.querySelectorAll('.msg').forEach(function (e) { e.style.fontSize = (4.1 * sc) + 'mm'; });
+          area.querySelectorAll('.from').forEach(function (e) { e.style.fontSize = (4.4 * sc) + 'mm'; });
         }
         if (area.scrollHeight > area.clientHeight + 1) {
           var warn = d.createElement('p'); warn.style.cssText = 'margin:6px 0 0;color:#C62828;font-weight:700';
-          warn.textContent = 'This message is still too long for the card at 80%. The end will be cut off: check with the buyer before printing.';
+          warn.textContent = 'This message is still too long for the label at 80%. The end will be cut off: check with the buyer before printing.';
           help.insertBefore(warn, help.lastChild);
         }
       };
@@ -818,9 +867,10 @@
       o.sign_off ? el('p', { class: 'from', text: o.sign_off }) : null]) : null;
 
     // 1. Print
-    var pm = el('button', { type: 'button', class: 'ghost', text: 'Print message' }); pm.addEventListener('click', function () { printMessage(o); });
+    var pm = el('button', { type: 'button', class: 'ghost', text: 'Print message on a label' }); pm.addEventListener('click', function () { printMessage(o); });
     var pl = el('button', { type: 'button', class: 'ghost', text: 'Envelope' }); pl.addEventListener('click', function () { printLabel(o); });
-    var s1 = step(1, greet ? 'Print the message inside the card' : 'Address the envelope', [el('div', { class: 'row' }, greet ? [pm, pl] : [pl])]);
+    var s1 = step(1, greet ? 'Print the message on an L7166 label and stick it in the frame' : 'Address the envelope',
+      [greet ? el('span', { class: 'small', text: 'Choose which of the six labels in the print window (the next one is suggested).' }) : null, el('div', { class: 'row' }, greet ? [pm, pl] : [pl])]);
     // 2. Pack (enter the blank's serial: activates it)
     var s2;
     if (st === 'to post') {
