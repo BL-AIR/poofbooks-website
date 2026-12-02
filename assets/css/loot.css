@@ -214,3 +214,14 @@ html.lm .loot select { background: #FFFFFF; color: #18122B; }
 .loot-summary p { margin: 0; }
 .loot-summary .ls-where { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); }
 .loot-summary[hidden] { display: none; }
+
+/* Envelope name (2 Dec 2026): only for a greeting card; card only goes to the buyer by name */
+.loot-form label.field[hidden] { display: none; }
+
+/* Address lookup suggestions (2 Dec 2026): same look as the book checkout's (checkout.css .addr-suggest) */
+.loot-form label.field:has(.addr-suggest) { position: relative; }
+.loot .addr-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 6px 0; list-style: none;
+  background: var(--night); border: 1.5px solid var(--pink); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.loot .addr-suggest[hidden] { display: none; }
+.loot .addr-suggest li { padding: 10px 14px; font-size: 15px; font-weight: 400; color: var(--cream); cursor: pointer; }
+.loot .addr-suggest li[aria-selected="true"], .loot .addr-suggest li:hover { background: rgba(255, 95, 162, .14); }

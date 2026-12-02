@@ -24,12 +24,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css?v=202611231400">
 <link rel="stylesheet" href="/assets/css/section.css?v=202611151345">
-<link rel="stylesheet" href="/assets/css/loot.css?v=202612021345">
+<link rel="stylesheet" href="/assets/css/loot.css?v=202612021700">
 <script src="/assets/js/view-settings.js?v=202610290945" defer></script>
 <script src="/assets/js/cart.js?v=202611270200" defer></script>
 <script src="https://js.stripe.com/endive/stripe.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=poofTurnstileReady" async defer></script>
-<script src="/assets/js/loot.js?v=202612021345" defer></script>
+<script src="/assets/js/loot.js?v=202612021700" defer></script>
 <link rel="stylesheet" href="/assets/css/theme.css?v=202611270130">
 <script src="/assets/js/theme.js?v=202611042030" defer></script>
 </head>
@@ -151,7 +151,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <h2 class="loot-step"><span data-n></span>Your message<small>We print it inside the card, just as the preview shows.</small></h2>
         <div class="loot-msgwrap">
           <div class="loot-form">
-            <label class="field" for="loot-gname">Their name <span class="opt">(it starts the card: Dear …,)</span><input id="loot-gname" type="text" autocomplete="off" maxlength="80"></label>
+            <label class="field" for="loot-gname">What the card calls them <span class="opt">(it starts your message: Dear …, so a first name or a pet name is fine)</span><input id="loot-gname" type="text" autocomplete="off" maxlength="80"></label>
             <label class="field" for="loot-gmsg">Your message
               <textarea id="loot-gmsg" maxlength="300" rows="6"></textarea><span class="count" data-gcount aria-live="polite">0 / 300</span></label>
             <label class="field" for="loot-gfrom">From <span class="opt">(how you sign it, e.g. Love, Sam x)</span><input id="loot-gfrom" type="text" autocomplete="off" maxlength="40"><span class="count" data-fcount aria-live="polite">0 / 40</span></label>
@@ -166,6 +166,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       <div data-address hidden>
         <h2 class="loot-step"><span data-n></span><span data-addr-h>Where we post it</span><small data-addr-hint>An Australian address. Theirs, or yours if you'd rather hand it over.</small></h2>
         <div class="loot-form">
+          <label class="field" for="loot-aname" data-aname>Their full name <span class="opt">(for the envelope)</span><input id="loot-aname" type="text" autocomplete="off" maxlength="80"></label>
           <label class="field" for="loot-a1">Street address <input id="loot-a1" type="text" autocomplete="address-line1" maxlength="80"></label>
           <label class="field" for="loot-a2">Unit, building or PO Box <span class="opt">(optional)</span><input id="loot-a2" type="text" autocomplete="address-line2" maxlength="80"></label>
           <div class="row3">

@@ -19,6 +19,10 @@
   var STRIPE_PK = 'pk_test_51UIp5DRarfJlhaAL3wOkVFjL3Cd2lmOoTr8H1gYJaATLA7Tygil51E0kYsiKVPCP0aFh2MKnGhzCEae42VOsjN7z003UUDAMY2';
   var TURNSTILE_SITEKEY = '0x4AAAAAAGT_ZwXdP5gYx3AD';
   var STATES = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
+  // Address lookup for posted cards (2 Dec 2026): Google Places (New), the same browser key and method as the book checkout
+  // (assets/js/checkout.js). Public by design: Google only accepts it from poofbooks.com, for Maps JavaScript + Places (New),
+  // with daily caps and a budget alert. Loaded only when someone starts typing a street address; Australia only.
+  var PLACES_KEY = 'AIzaSyC9ze8f8niiOvE_0XzcYp-MQPFEPgURlFs';
   var html = document.documentElement;
   function $(s, r) { return (r || document).querySelector(s); }
   function $all(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
@@ -118,6 +122,7 @@
     $('[data-post]').hidden = w !== 'post';
     $('[data-greeting]').hidden = k !== 'greeting';
     $('[data-address]').hidden = !k;
+    $('[data-aname]').hidden = k !== 'greeting';   // card only: the envelope uses the buyer's own name
     if (k === 'card_only') {
       $('[data-addr-h]').textContent = 'Where we post it to you';
       $('[data-addr-hint]').textContent = 'Your Australian address. We post the card to you, addressed to your name above, so you can give it yourself.';
@@ -185,6 +190,90 @@
       .then(function (c) { if (c && c.post) { loadPost(c.post); applyMode(); preview(); refreshSummary(); } }).catch(function () {});
   }
 
+  /* ---------- Address lookup (Google Places), as on the book checkout ----------
+     Type in Street address → pick a suggestion → street, suburb, state and postcode fill in.
+     Typing by hand always still works; nothing goes to Google until three characters are typed. */
+  var places = null, placesLoading = null;
+  function loadPlaces() {
+    if (places) return Promise.resolve(places);
+    if (placesLoading) return placesLoading;
+    placesLoading = new Promise(function (resolve, reject) {
+      window.__poofLootPlacesReady = function () {
+        google.maps.importLibrary('places').then(function (lib) { places = lib; resolve(lib); }, reject);
+      };
+      var sc = document.createElement('script');
+      sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + PLACES_KEY + '&v=weekly&loading=async&callback=__poofLootPlacesReady';
+      sc.async = true; sc.onerror = reject;
+      document.head.appendChild(sc);
+    }).catch(function (e) { console.warn('[Poof Loot] address lookup unavailable', e); placesLoading = null; throw e; });
+    return placesLoading;
+  }
+  function bindAddressLookup() {
+    var input = $('#loot-a1'), token = null, timer = null, seq = 0, active = -1, items = [];
+    var list = document.createElement('ul'); list.className = 'addr-suggest'; list.hidden = true;
+    list.id = 'loot-addr-suggest'; list.setAttribute('role', 'listbox');
+    input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-controls', 'loot-addr-suggest');
+    input.setAttribute('autocomplete', 'off');   // our suggestions, not the browser's, on this one box
+    input.parentNode.appendChild(list);
+    function close() { list.hidden = true; list.innerHTML = ''; items = []; active = -1; }
+    function highlight(i) { active = i; [].forEach.call(list.children, function (li, j) { li.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); }
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      var q = input.value.trim();
+      if (q.length < 3) { close(); return; }
+      timer = setTimeout(function () {
+        var mine = ++seq;
+        loadPlaces().then(function (lib) {
+          if (!token) token = new lib.AutocompleteSessionToken();
+          return lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input: q, sessionToken: token, includedRegionCodes: ['au'],
+            includedPrimaryTypes: ['street_address', 'premise', 'subpremise', 'route']
+          });
+        }).then(function (r) {
+          if (mine !== seq) return;
+          items = (r.suggestions || []).map(function (x) { return x.placePrediction; }).filter(Boolean).slice(0, 5);
+          list.innerHTML = '';
+          if (!items.length) { close(); return; }
+          items.forEach(function (p, i) {
+            var li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = p.text.text;
+            li.addEventListener('mousedown', function (ev) { ev.preventDefault(); pick(i); });
+            list.appendChild(li);
+          });
+          list.hidden = false; highlight(-1);
+        }).catch(function () { close(); });
+      }, 250);
+    });
+    input.addEventListener('keydown', function (ev) {
+      if (list.hidden) return;
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); highlight(Math.min(active + 1, items.length - 1)); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight(Math.max(active - 1, 0)); }
+      else if (ev.key === 'Enter' && active >= 0) { ev.preventDefault(); pick(active); }
+      else if (ev.key === 'Escape') close();
+    });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+    function pick(i) {
+      var p = items[i]; if (!p) return;
+      close();
+      var place = p.toPlace();
+      place.fetchFields({ fields: ['addressComponents'] }).then(function () {
+        token = null;                                        // the session ends with this details call
+        var c = {};
+        (place.addressComponents || []).forEach(function (a) { a.types.forEach(function (t) { c[t] = a; }); });
+        var long = function (t) { return c[t] ? c[t].longText : ''; }, short = function (t) { return c[t] ? c[t].shortText : ''; };
+        var street = [long('street_number'), long('route')].filter(Boolean).join(' ');
+        if (street) input.value = (long('subpremise') ? long('subpremise') + '/' : '') + street;
+        var city = long('locality') || long('sublocality') || long('postal_town') || long('administrative_area_level_2');
+        if (city) $('#loot-city').value = city;
+        var st = short('administrative_area_level_1'), sel = $('#loot-state');
+        if (st && sel.querySelector('option[value="' + st + '"]')) sel.value = st;
+        var pc = long('postal_code'); if (pc) $('#loot-pc').value = pc;
+        ['#loot-a1', '#loot-city', '#loot-state', '#loot-pc'].forEach(function (id) { $(id).classList.remove('is-error'); });
+        form.dispatchEvent(new Event('change'));           // summary, and a fresh payment box if one was open
+        ($('#loot-a2').value ? $('#loot-pc') : $('#loot-a2')).focus();
+      }).catch(function (e) { console.warn('[Poof Loot] address details failed', e); });
+    }
+  }
+
   /* ---------- the inside of the greeting card, as it will be printed ---------- */
   function preview() {
     var mm = $('#loot-gmsg').maxLength > 0 ? $('#loot-gmsg').maxLength : 300, fm = $('#loot-gfrom').maxLength > 0 ? $('#loot-gfrom').maxLength : 40;
@@ -214,7 +303,7 @@
     var city = $('#loot-city').value.trim(), st = $('#loot-state').value, where = city ? ', ' + city + (st ? ' ' + st : '') : '';
     var who, when;
     if (w === 'post') {
-      who = k === 'card_only' ? 'you' + where : k === 'greeting' ? ($('#loot-gname').value.trim() || 'them') + where : 'them';
+      who = k === 'card_only' ? 'you' + where : k === 'greeting' ? ($('#loot-aname').value.trim() || $('#loot-gname').value.trim() || 'them') + where : 'them';
       $('[data-sum-verb]').textContent = '';
       when = (post && post.promise ? post.promise : 'Posted tracked within 2 business days.').replace(/\.$/, '');
     } else {
@@ -233,7 +322,7 @@
       recipientName: $('#loot-rname').value.trim(), recipientEmail: $('#loot-remail').value.trim(),
       message: $('#loot-msg').value.trim(), deliverOn: $('#loot-date').value,
       gName: $('#loot-gname').value.trim(), gMsg: $('#loot-gmsg').value.replace(/\s+$/, '').replace(/^\s*\n/, ''), gFrom: $('#loot-gfrom').value.trim(),
-      address: { line1: $('#loot-a1').value.trim(), line2: $('#loot-a2').value.trim(), city: $('#loot-city').value.trim(),
+      address: { name: $('#loot-aname').value.trim(), line1: $('#loot-a1').value.trim(), line2: $('#loot-a2').value.trim(), city: $('#loot-city').value.trim(),
                  state: $('#loot-state').value, postcode: $('#loot-pc').value.trim() }
     };
   }
@@ -253,7 +342,8 @@
       if (!k) bad.push('how we post it (in a greeting card, or the card only)');
       if (k === 'greeting') {
         if (!greeting()) { bad.push('a greeting card'); $('[data-greets]').classList.add('is-error'); }
-        if (!f.gName) mark('#loot-gname', 'their name for the card');
+        if (!f.gName) mark('#loot-gname', 'what the card calls them');
+        if (!f.address.name) mark('#loot-aname', 'their full name for the envelope');
       }
       if (k) {
         var a = f.address;
@@ -286,7 +376,9 @@
     return Object.assign(base, { delivery: 'post', postKind: k, sendToMe: k === 'card_only',
       recipientName: k === 'card_only' ? f.buyerName : f.gName,
       greetingSku: g ? g.sku : undefined, message: k === 'greeting' && f.gMsg ? f.gMsg : undefined,
-      signOff: k === 'greeting' && f.gFrom ? f.gFrom : undefined, address: f.address });
+      signOff: k === 'greeting' && f.gFrom ? f.gFrom : undefined,
+      // address.name: the proper name for the envelope (greeting card); card only goes to the buyer by name
+      address: Object.assign({}, f.address, { name: k === 'greeting' ? f.address.name : f.buyerName }) });
   }
 
   function resetPayment(why) {
@@ -378,6 +470,7 @@
     function counted() { count.textContent = msg.value.length + ' / 200'; }
     msg.addEventListener('input', counted); counted();
     loadPost(cfg && cfg.post);
+    bindAddressLookup();
     $('#loot-me').addEventListener('change', function () { $('[data-to]').hidden = sendToMe(); refreshSummary(); });
     $('#loot-custom').addEventListener('focus', function () { $('#a-custom').checked = true; refreshSummary(); });
     $('#loot-custom').addEventListener('input', function () { $('#a-custom').checked = true; refreshCustomCard(); });
