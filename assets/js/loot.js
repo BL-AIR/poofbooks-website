@@ -166,7 +166,11 @@
     var any = greetings.length > 0;
     $('[data-kind-greeting]').hidden = !any;
     $('[data-no-greetings]').hidden = any;
-    if (any) $('[data-greet-price]').textContent = (same ? dollars(prices[0]) : 'From ' + dollars(Math.min.apply(null, prices))) + ', tracked postage included.';
+    if (any) {
+      var gp = (same ? '' : 'From ') + dollars(same ? prices[0] : Math.min.apply(null, prices));
+      $('[data-greet-price]').textContent = gp + ' all up: the card, your printed message and tracked postage.';
+      var gs = $('[data-greet-sub]'); if (gs) gs.textContent = gp + ' covers the greeting card, your message printed inside and tracked postage. The plastic card sits inside.';
+    }
     var gk = $('input[name="postkind"][value="greeting"]');
     if (!any && gk.checked) { gk.checked = false; $('input[name="postkind"][value="card_only"]').checked = true; }
     if (any && greetings.length === 1 && !$('input[name="greet"]:checked', form)) $('input[name="greet"]', box).checked = true;
@@ -297,7 +301,7 @@
     function b(text) { var e = document.createElement('b'); e.textContent = text; return e; }
     lines.appendChild(b(dollars(c) + ' Book Bucks'));
     if (g) {
-      lines.appendChild(document.createTextNode(' + ' + dollars(g.priceCents) + ' ' + g.occasion + ' greeting card = '));
+      lines.appendChild(document.createTextNode(' + ' + dollars(g.priceCents) + ' ' + g.occasion + ' greeting card, printed and posted tracked = '));
       lines.appendChild(b(dollars(totalCents()) + ' total'));
     } else if (k === 'card_only') lines.appendChild(document.createTextNode(' · free tracked postage'));
     var city = $('#loot-city').value.trim(), st = $('#loot-state').value, where = city ? ', ' + city + (st ? ' ' + st : '') : '';

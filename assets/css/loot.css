@@ -152,6 +152,7 @@ html.words-off .loot-top:has(.hear[data-audio]:not([data-audio=""])) .loot-speec
   font-size: 15px; line-height: 1.45; color: var(--muted); transition: border-color .15s ease, background-color .15s ease; }
 .lw-box b { font-size: 17px; color: var(--cream); }
 .lw-box .lw-more { font-size: 14px; }
+.lw-box .lw-price { color: var(--pink); font-weight: 600; }
 .loot-way:hover .lw-box { border-color: var(--lilac); }
 .loot-way > input:checked + .lw-box { border-color: var(--pink); box-shadow: 0 0 0 1.5px var(--pink) inset; }
 .loot-way > input:checked + .lw-box b { color: var(--pink); }

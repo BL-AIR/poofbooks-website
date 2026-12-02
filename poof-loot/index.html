@@ -24,12 +24,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css?v=202611231400">
 <link rel="stylesheet" href="/assets/css/section.css?v=202611151345">
-<link rel="stylesheet" href="/assets/css/loot.css?v=202612021700">
+<link rel="stylesheet" href="/assets/css/loot.css?v=202612021845">
 <script src="/assets/js/view-settings.js?v=202610290945" defer></script>
 <script src="/assets/js/cart.js?v=202611270200" defer></script>
 <script src="https://js.stripe.com/endive/stripe.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=poofTurnstileReady" async defer></script>
-<script src="/assets/js/loot.js?v=202612021700" defer></script>
+<script src="/assets/js/loot.js?v=202612021845" defer></script>
 <link rel="stylesheet" href="/assets/css/theme.css?v=202611270130">
 <script src="/assets/js/theme.js?v=202611042030" defer></script>
 </head>
@@ -121,7 +121,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <fieldset class="loot-ways loot-kinds">
           <legend>How we post it</legend>
           <label class="loot-way" data-kind-greeting><input type="radio" name="postkind" value="greeting">
-            <span class="lw-box"><b>Inside a greeting card</b><span data-greet-price>Tracked postage included.</span><span class="lw-more">To anyone in Australia, with your message printed inside.</span></span></label>
+            <span class="lw-box"><b>Inside a greeting card</b><span class="lw-price" data-greet-price>Card, printed message and tracked postage, all in one price.</span><span class="lw-more">To anyone in Australia, with your message printed inside.</span></span></label>
           <label class="loot-way"><input type="radio" name="postkind" value="card_only">
             <span class="lw-box"><b>Gift Card only</b><span>Free tracked postage.</span><span class="lw-more">We post it to you, so you can give it yourself.</span></span></label>
         </fieldset>
@@ -145,7 +145,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       </div>
 
       <div data-greeting hidden>
-        <h2 class="loot-step"><span data-n></span>Pick a greeting card<small>The plastic card sits inside, beside your message.</small></h2>
+        <h2 class="loot-step"><span data-n></span>Pick a greeting card<small data-greet-sub>The price covers the card, your message printed inside and tracked postage. The plastic card sits inside.</small></h2>
         <fieldset class="loot-greets" data-greets><legend>Greeting card</legend></fieldset>
 
         <h2 class="loot-step"><span data-n></span>Your message<small>We print it inside the card, just as the preview shows.</small></h2>
