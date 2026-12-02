@@ -226,3 +226,7 @@ html.lm .loot select { background: #FFFFFF; color: #18122B; }
 .loot .addr-suggest[hidden] { display: none; }
 .loot .addr-suggest li { padding: 10px 14px; font-size: 15px; font-weight: 400; color: var(--cream); cursor: pointer; }
 .loot .addr-suggest li[aria-selected="true"], .loot .addr-suggest li:hover { background: rgba(255, 95, 162, .14); }
+
+/* Poof Loot on the curators' shelves, between Show more and the newsletter box (Blair, 2 Dec 2026). */
+.loot-shelf { display: flex; justify-content: center; margin-top: 8px; margin-bottom: 40px; }
+.loot-shelf .loot-promo { font-size: 15px; font-weight: 700; }
