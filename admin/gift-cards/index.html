@@ -422,7 +422,7 @@
     ]);
     var who = posted ? kv([
       ['Bought by', c.purchaser_name ? c.purchaser_name + ' <' + (c.purchaser_email || '') + '>' : ''],
-      ['Posted', (c.post_kind === 'greeting' ? 'In a greeting card' : 'Card only, to the buyer') + (c.post_status ? ' · ' + c.post_status : '')],
+      ['Posted', (c.post_kind === 'greeting' ? 'In a greeting card' : 'Gift card only, to the buyer') + (c.post_status ? ' · ' + c.post_status : '')],
       ['Post to', [c.ship_name, c.ship_line1, c.ship_line2, [c.ship_city, c.ship_state, c.ship_postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
       ['Printed card', c.serial ? noLabel(c.serial) + (c.batch ? ', batch ' + c.batch : '') : 'not packed yet'],
       ['Tracking', c.tracking || ''],
@@ -697,7 +697,7 @@
   function addressLines(o) {
     return [o.ship_name, o.ship_line1, o.ship_line2, [o.ship_city, o.ship_state, o.ship_postcode].filter(Boolean).join(' ')].filter(Boolean);
   }
-  function kindText(o) { return o.post_kind === 'greeting' ? 'Greeting card: ' + (o.occasion || o.greeting_sku || '') : 'Card only (to the buyer)'; }
+  function kindText(o) { return o.post_kind === 'greeting' ? 'Greeting card: ' + (o.occasion || o.greeting_sku || '') : 'Gift card only (to the buyer)'; }
 
   /* A print window built with the DOM (never by pasting the customer's words into HTML). */
   function printWindow(title, pageCss, build) {
@@ -895,7 +895,7 @@
       }
       return el('tr', {}, [
         el('td', { style: 'white-space:nowrap' }, [el('span', { class: 'mono', text: o.purchase_ref || '' }), ' ', modeBadge(o.env)]),
-        el('td', {}, [o.post_kind === 'greeting' ? (o.occasion || 'Greeting card') : 'Card only', el('div', { class: 'small', text: o.serial ? noLabel(o.serial) : '' })]),
+        el('td', {}, [o.post_kind === 'greeting' ? (o.occasion || 'Greeting card') : 'Gift card only', el('div', { class: 'small', text: o.serial ? noLabel(o.serial) : '' })]),
         el('td', {}, [o.ship_name || '', el('div', { class: 'small', text: [o.ship_city, o.ship_state].filter(Boolean).join(' ') })]),
         el('td', { class: 'num', text: money(o.initial_cents) }),
         el('td', {}, [postBadge(o.post_status), el('div', { class: 'small', text: when(o.post_status === 'posted' ? o.posted_at : (o.refund_at || o.issued_at), true) })]),
