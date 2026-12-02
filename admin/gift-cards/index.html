@@ -119,12 +119,12 @@
   <p>Find a card, see its ledger, resend, adjust, cancel or refund. Post the posted ones. Make and activate printed cards. Codes are never shown here.</p>
 </header>
 <nav class="tabs" role="tablist">
-  <a href="#cards" role="tab" data-tab="cards" aria-selected="true">Cards</a>
-  <a href="#topost" role="tab" data-tab="topost" aria-selected="false">To post<span class="count" data-post-count></span></a>
-  <a href="#printed" role="tab" data-tab="printed" aria-selected="false">Printed cards<span class="count" data-tab-count></span></a>
+  <a href="#topost" role="tab" data-tab="topost" aria-selected="true">To post<span class="count" data-post-count></span></a>
+  <a href="#cards" role="tab" data-tab="cards" aria-selected="false">Gift Cards Management</a>
+  <a href="#printed" role="tab" data-tab="printed" aria-selected="false">Printed Gift Cards Batches<span class="count" data-tab-count></span></a>
 </nav>
 <main>
- <div data-pane="cards">
+ <div data-pane="cards" hidden>
   <p class="stock-line" data-stock-line hidden></p>
   <form class="bar" data-search>
     <label>Search<input type="search" name="q" placeholder="Last 4, serial, PL-reference or email" size="34" autocomplete="off" spellcheck="false"></label>
@@ -158,7 +158,7 @@
   </section>
  </div>
 
- <div data-pane="topost" hidden>
+ <div data-pane="topost">
   <section class="panel">
     <div class="row-between">
       <div>
@@ -189,7 +189,7 @@
 
     <section class="panel">
       <h2>Posted and cancelled</h2>
-      <p class="small">The last 30. To correct a tracking number, press Fix (the buyer isn't emailed again). Lost in the post (tracking shows it never arrived)? On the Cards tab, open the order and <b>Cancel the card</b> with a note, so whoever finds it can't spend it. Then search a new blank's serial, <b>Activate</b> it for the same value (Where sold: Post; How paid: Another way; note: replaces PL-…), and post that one.</p>
+      <p class="small">The last 30. To correct a tracking number, press Fix (the buyer isn't emailed again). Lost in the post (tracking shows it never arrived)? On the Gift Cards Management tab, open the order and <b>Cancel the card</b> with a note, so whoever finds it can't spend it. Then search a new blank's serial, <b>Activate</b> it for the same value (Where sold: Post; How paid: Another way; note: replaces PL-…), and post that one.</p>
       <div class="table-wrap" style="margin-top:10px">
         <table>
           <thead><tr><th>Reference</th><th>Card</th><th>To</th><th class="num">Value</th><th>Status</th><th>Tracking</th></tr></thead>
@@ -202,7 +202,7 @@
  <div data-pane="printed" hidden>
   <section class="panel">
     <h2>Printed card batches</h2>
-    <p class="small">Every batch made so far. Blank cards are worth nothing until they are activated at the sale. To find one card, search its serial (e.g. 123) on the Cards tab; a card joins the main list once it is sold.</p>
+    <p class="small">Every batch made so far. Blank cards are worth nothing until they are activated at the sale. To find one card, search its serial (e.g. 123) on the Gift Cards Management tab; a card joins the main list once it is sold.</p>
     <div class="table-wrap" style="margin-top:12px">
       <table>
         <thead><tr><th>Batch</th><th class="num">Cards</th><th>Serials</th><th class="num">Unsold</th><th class="num">Sold</th><th class="num">Cancelled</th><th></th></tr></thead>
@@ -234,7 +234,7 @@
 
     <section class="panel">
       <h2>When a card is sold</h2>
-      <p class="small">On the Cards tab, search the card's serial (the number top right on the back, e.g. 123), open it, and fill in <b>Activate this card</b>: the amount, where it was sold, how it was paid and who sold it. The page then tells you what to write on the card: its Book Bucks and Drop Dead Date.</p>
+      <p class="small">On the Gift Cards Management tab, search the card's serial (the number top right on the back, e.g. 123), open it, and fill in <b>Activate this card</b>: the amount, where it was sold, how it was paid and who sold it. The page then tells you what to write on the card: its Book Bucks and Drop Dead Date.</p>
       <p class="small">Refunding a printed card: give the money back the same way it was paid, then open the card and <b>Cancel</b> it with a note.</p>
       <details class="quiet">
         <summary>Cancel a batch's unsold cards (only if its file was lost before the printer got it)</summary>
@@ -894,7 +894,7 @@
              .then(function (r) { delete packedNow[o.id]; loadToPost(); window.alert(r.message || 'Posted.'); return ''; });
          })]);
     var kids = [head, el('div', { class: 'po-body' + (inside ? '' : ' one') }, [addr, inside]), el('div', { class: 'po-steps' }, [s1, s2, s3])];
-    // Cancel: only before packing (refunds everything). After packing: Refund on the Cards tab (card value only).
+    // Cancel: only before packing (refunds everything). After packing: Refund on the Gift Cards Management tab (card value only).
     if (st === 'to post') {
       kids.push(el('details', { class: 'quiet' }, [el('summary', { text: 'Cancel this order (refunds everything)' }),
         el('div', { class: 'act', style: 'margin-top:8px' }, [el('span', { class: 'small', text: 'Before packing only. Refunds ' + money((Number(o.initial_cents) || 0) + (Number(o.greeting_cents) || 0)) + ' (card value' + (o.greeting_cents ? ' and greeting card' : '') + ') to the buyer’s card. No blank is used.' }),
@@ -905,7 +905,7 @@
             return api(API + '/' + encodeURIComponent(o.id) + '/cancel', { method: 'POST', body: JSON.stringify({ note: n }) })
               .then(function (r) { loadToPost(); search(); window.alert(r.message || 'Cancelled.'); return ''; });
           })])]));
-    } else kids.push(el('p', { class: 'small', style: 'margin-top:10px', text: 'Packed, so it can no longer be cancelled here. To give money back, open it on the Cards tab and use Refund (the unspent card value only; the greeting card is kept).' }));
+    } else kids.push(el('p', { class: 'small', style: 'margin-top:10px', text: 'Packed, so it can no longer be cancelled here. To give money back, open it on the Gift Cards Management tab and use Refund (the unspent card value only; the greeting card is kept).' }));
     return el('article', { class: 'post-order' }, kids);
   }
   function renderGreetStock(list) {
@@ -981,8 +981,8 @@
   });
 
   $('[data-search]').addEventListener('submit', function (ev) { ev.preventDefault(); search(); });
-  if (location.hash === '#printed') showTab('printed');
-  if (location.hash === '#topost') showTab('topost');
+  // To post opens first (Blair, 2 Dec 2026); #cards and #printed open those tabs.
+  showTab(location.hash === '#printed' ? 'printed' : location.hash === '#cards' ? 'cards' : 'topost');
   search();
   loadToPost();
 })();
