@@ -422,7 +422,7 @@
     ]);
     var who = posted ? kv([
       ['Bought by', c.purchaser_name ? c.purchaser_name + ' <' + (c.purchaser_email || '') + '>' : ''],
-      ['Posted', (c.post_kind === 'greeting' ? 'In a greeting card' : 'Gift card only, to the buyer') + (c.post_status ? ' · ' + c.post_status : '')],
+      ['Posted', (c.post_kind === 'greeting' ? 'Inside a greeting card' : 'Gift card only, to the buyer') + (c.post_status ? ' · ' + c.post_status : '')],
       ['Post to', [c.ship_name, c.ship_line1, c.ship_line2, [c.ship_city, c.ship_state, c.ship_postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
       ['Printed card', c.serial ? noLabel(c.serial) + (c.batch ? ', batch ' + c.batch : '') : 'not packed yet'],
       ['Tracking', c.tracking || ''],
