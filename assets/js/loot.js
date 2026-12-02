@@ -474,6 +474,11 @@
     function counted() { count.textContent = msg.value.length + ' / 200'; }
     msg.addEventListener('input', counted); counted();
     loadPost(cfg && cfg.post);
+    // Default (Blair, 2 Dec): Post it, inside a greeting card when one is in stock (else the card on its own). Email stays the fallback when posting is off.
+    if (post) {
+      $('input[name="way"][value="post"]').checked = true;
+      $('input[name="postkind"][value="' + (greetings.length ? 'greeting' : 'card_only') + '"]').checked = true;
+    }
     bindAddressLookup();
     $('#loot-me').addEventListener('change', function () { $('[data-to]').hidden = sendToMe(); refreshSummary(); });
     $('#loot-custom').addEventListener('focus', function () { $('#a-custom').checked = true; refreshSummary(); });
