@@ -120,12 +120,17 @@
     $('[data-address]').hidden = !k;
     if (k === 'card_only') {
       $('[data-addr-h]').textContent = 'Where we post it to you';
-      $('[data-addr-hint]').textContent = 'Your Australian address. We post the card to you, so you can give it yourself.';
+      $('[data-addr-hint]').textContent = 'Your Australian address. We post the card to you, addressed to your name above, so you can give it yourself.';
     } else {
       $('[data-addr-h]').textContent = 'Where we post it';
       $('[data-addr-hint]').textContent = 'An Australian address. Theirs, or yours if you’d rather hand it over.';
     }
     $('[data-buyer-hint]').textContent = w === 'post' ? 'For your receipt and the tracking number.' : 'For your receipt.';
+    // Posted (Blair, 2 Dec 2026): no "From you" (it reads as if you're sending it); a plain "Your details" step just before
+    // the address. Emailed cards keep "From you" in its old place. Moved only when it's in the wrong place, so typing keeps focus.
+    var buyer = $('[data-buyer]'), spot = w === 'post' ? $('[data-address]') : $('[data-buyer-home]');
+    if (w === 'post' ? buyer.nextElementSibling !== spot : buyer.previousElementSibling !== spot) spot.parentNode.insertBefore(buyer, w === 'post' ? spot : spot.nextSibling);
+    $('[data-buyer-h]').textContent = w === 'post' ? 'Your details' : 'From you';
     // Number the steps that are showing: 1. Choose a card, 2. How should it arrive? …
     var n = 0;
     $all('.loot-step [data-n]', form).forEach(function (s) { if (shown(s)) s.textContent = (++n) + '. '; });

@@ -29,7 +29,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <script src="/assets/js/cart.js?v=202611270200" defer></script>
 <script src="https://js.stripe.com/endive/stripe.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=poofTurnstileReady" async defer></script>
-<script src="/assets/js/loot.js?v=202612021000" defer></script>
+<script src="/assets/js/loot.js?v=202612021320" defer></script>
 <link rel="stylesheet" href="/assets/css/theme.css?v=202611270130">
 <script src="/assets/js/theme.js?v=202611042030" defer></script>
 </head>
@@ -125,7 +125,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <label class="loot-way"><input type="radio" name="postkind" value="card_only">
             <span class="lw-box"><b>Card only</b><span>Free tracked postage.</span><span class="lw-more">We post it to you, so you can give it yourself.</span></span></label>
         </fieldset>
-        <p class="loot-note" data-no-greetings hidden>Our greeting cards are on their way from the printer. For now we can post the card on its own, to you.</p>
+        <p class="loot-note" data-no-greetings hidden>Posting it straight to someone else? That comes in a greeting card, with their name and your message printed inside, and our greeting cards are on their way from the printer. For now we can post the card on its own, to you, so you can give it yourself.</p>
         <p class="loot-promise" data-promise>Posted tracked within 2 business days.</p>
       </div>
 
@@ -176,12 +176,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         </div>
       </div>
 
-      <h2 class="loot-step"><span data-n></span>From you</h2>
+      <div data-buyer-home hidden></div>
+      <div data-buyer>
+      <h2 class="loot-step"><span data-n></span><span data-buyer-h>From you</span></h2>
       <div class="loot-form">
         <div class="row2">
           <label class="field" for="loot-bname">Your name <input id="loot-bname" type="text" autocomplete="name" maxlength="80" required></label>
           <label class="field" for="loot-bemail">Your email <input id="loot-bemail" type="email" autocomplete="email" maxlength="255" required><span class="hint" data-buyer-hint>For your receipt.</span></label>
         </div>
+      </div>
       </div>
 
       <div class="loot-summary" data-summary hidden><p class="ls-lines" data-sum-lines></p><p class="ls-where"><span>to <b data-sum-who></b></span><span data-sum-when-wrap><span data-sum-verb>sent</span> <b data-sum-when></b></span></p></div>
