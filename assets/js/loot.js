@@ -157,6 +157,7 @@
       if (g.caption) { var cap = document.createElement('span'); cap.className = 'lg-cap'; cap.textContent = g.caption; lab.appendChild(cap); }
       box.appendChild(lab);
     });
+    box.style.setProperty('--gcols', String(greetings.length <= 4 ? Math.max(1, greetings.length) : Math.ceil(greetings.length / 2)));
     var any = greetings.length > 0;
     $('[data-kind-greeting]').hidden = !any;
     $('[data-no-greetings]').hidden = any;
