@@ -196,3 +196,9 @@ html.words-off .crev:has(.hear[data-audio]:not([data-audio=""])) .crev-text { di
 .status-soon { color: var(--lilac); background: rgba(200, 170, 255, .12); }
 .status-temp { color: #FFC56B; background: rgba(255, 197, 107, .12); }
 .status-gone { color: var(--muted); background: rgba(255, 255, 255, .06); }
+
+/* Listen on Libro.fm (audiobook row under Formats; Blair, 2 Dec 2026). Quieter than Buy: we don't sell the audio, Libro.fm does. */
+.listen { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; min-height: 30px; padding: 3px 11px; border: 1px solid var(--lilac); border-radius: 999px; color: var(--cream); font-size: 12.5px; font-weight: 700; text-decoration: none; }
+.listen:hover { background: var(--lilac); color: var(--on-pink); }
+.listen:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+.listen .librofm-logo { height: 13px; width: auto; display: block; position: relative; top: 1px; }
