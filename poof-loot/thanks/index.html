@@ -99,6 +99,22 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       if (!d.ok) { show('<p class="lead">We couldn\'t find that order any more. Your receipt email has the details.</p>'); return; }
       try { sessionStorage.removeItem('poof-gc-sid'); } catch (e) {}
       document.querySelector('[data-t-value]').textContent = '$' + Math.round(d.amountCents / 100) + ' Book Bucks';
+      if (d.delivery === 'post') {   // posted Poof Loot (2 Dec 2026): name and suburb only; the code is on the card, never here
+        var bucks = '$' + Math.round(d.amountCents / 100) + ' Book Bucks', tot = d.totalCents || d.amountCents;
+        var money = function (c) { return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); };
+        var promise = (d.promise || 'Posted tracked within 2 business days.').replace(/^Posted tracked /, '').replace(/\.$/, '');
+        var whom = d.postKind === 'greeting' ? '<b>' + esc(String(d.postTo || '').split(',')[0]) + '</b>\u2019s' : 'your';
+        var how = d.postKind === 'greeting' ? ' in the ' + (d.occasion ? esc(d.occasion) + ' ' : '') + 'greeting card' : '';
+        show('<p class="lead">Thank you! ' + (d.sent ? 'We\u2019ve posted ' + whom + ' Poof Loot' + how + ', tracked. The tracking number is in your email.'
+                : 'We\u2019ll post ' + whom + ' Poof Loot' + how + ' ' + esc(promise) + ' and email you the tracking number.') + '</p>' +
+             '<p><b>' + bucks + '</b>' + (d.greetingCents ? ' + ' + money(d.greetingCents) + ' greeting card = <b>' + money(tot) + '</b>' : '') +
+             ', posted tracked to ' + esc(d.postTo || '') + '. Your receipt is on its way to you' + (d.ref ? ' (order ' + esc(d.ref) + ')' : '') + '.</p>' +
+             (d.postKind === 'greeting' ? '<p class="loot-note">Nothing goes to them by email: it\u2019s a surprise in the letterbox.</p>' : '') +
+             (today() < '2027-01-04' ? '<p class="loot-note"><b>Book Bucks can be spent once the shelves open on 4 January 2027.</b></p>' : '') +
+             '<p class="loot-note">It expires three years from the day we post it; the date is written on the card. No fees, ever.</p>');
+        document.querySelector('[data-t-say]').textContent = d.postKind === 'greeting' ? 'Done, darling! I\u2019ll tuck it in the card myself. Now wait for the squeal from the letterbox. Opa!' : 'Done, darling! It\u2019s coming to you, so you get the fun of handing it over. Opa!';
+        voula(); document.querySelector('[data-t-test]').hidden = !d.test; return;
+      }
       var when = d.deliverOn && d.deliverOn !== today() ? 'on ' + esc(nice(d.deliverOn)) + ' at 8 am Melbourne time' : (d.sent ? 'just now' : 'in the next few minutes');
       var where = d.sendToMe ? 'your email' : esc(d.recipientName) + '’s email';
       show('<p class="lead"><b>$' + Math.round(d.amountCents / 100) + ' Book Bucks</b> of Poof Loot goes to ' + (d.sendToMe ? 'you' : '<b>' + esc(d.recipientName) + '</b>') + ' ' + when + '.</p>' +

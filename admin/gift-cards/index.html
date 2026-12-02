@@ -14,7 +14,12 @@
      blob URL that is revoked at once; the codes are never kept, logged or shown), Cancel a batch's unsold cards
      (POST …/batch/discard). Blank cards (gs_…) open with the activation form (POST /v1/admin/giftcards/gs_…/activate);
      printed cards (kind physical) have no Resend or Refund to the buyer. Replaces the Worker's own page at
-     /v1/admin/giftcards/batch, which Claude Code redirects here. -->
+     /v1/admin/giftcards/batch, which Claude Code redirects here.
+     To post tab (CoWork, 2 Dec 2026, Worker 2026-12-02.3, db/070): posted Poof Loot orders oldest first, Print message
+     (laid out on the flat greeting card sheet) and Envelope print windows built with the DOM, Pack by serial (activates the
+     blank; shows the Write on the card box), Posted with the tracking number (buyer emailed once; Fix corrects it), Cancel
+     before packing (refunds everything), greeting card stock from Inventory with Refresh. On the Cards tab a posted card
+     shows where it went and keeps Refund (card value only). -->
 <link rel="stylesheet" href="/assets/fonts/fonts.css?v=202611231400">
 <style>
   :root { --night:#18122B; --surface:#221A3B; --raised:#2A2148; --line:#4A3D6E; --cream:#F4EFE6; --muted:#CFC6E8; --lilac:#B9A3FF; --pink:#FF5FA2; --red:#FF6B6B; --green:#7EE0B0; --amber:#FFC46B; }
@@ -84,16 +89,38 @@
   details.quiet { margin-top:24px; }
   details.quiet > summary { font-size:13px; color:var(--muted); }
   .serial { font-family:'Courier New', monospace; white-space:nowrap; }
+  /* To post (2 Dec 2026) */
+  .row-between { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  .post-order { background:var(--raised); border:1.5px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 16px; }
+  .po-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .po-title { margin:0; font-size:17px; text-transform:none; letter-spacing:0; color:var(--cream); }
+  .po-money { text-align:right; } .po-money b { font-size:17px; color:var(--pink); }
+  .po-body { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin:14px 0; }
+  @media (min-width:800px) { .po-body { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); } .po-body.one { grid-template-columns:minmax(0,1fr); } }
+  .po-addr p { margin:0; } .po-addr .lab { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--lilac); font-weight:600; margin-bottom:4px; }
+  .po-addr .nm { font-weight:700; font-size:16px; }
+  .po-inside { background:#FBF7EF; color:#18122B; border-radius:8px; padding:14px 16px; font-family:'Literata', Georgia, serif; }
+  .po-inside p { margin:0; overflow-wrap:anywhere; } .po-inside .dear { font-weight:600; font-size:16px; margin-bottom:8px; }
+  .po-inside .msg { white-space:pre-wrap; font-size:14px; line-height:1.5; } .po-inside .from { font-weight:600; margin-top:8px; }
+  .po-inside .small { color:#6B5F86; }
+  .po-steps { display:grid; gap:10px; }
+  .pstep { display:grid; grid-template-columns:28px 1fr; gap:10px; align-items:start; background:var(--surface); border-radius:12px; padding:10px 12px; }
+  .pstep > div { display:grid; gap:6px; } .pstep b { font-size:14px; }
+  .pn { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; background:var(--line); color:var(--cream); }
+  .pstep.done .pn { background:var(--green); color:var(--night); }
+  .pstep .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pstep .write-on { margin:0; }
 </style>
 </head>
 <body>
 <header>
   <a href="/admin/" style="color:var(--lilac);text-decoration:none;font-weight:700;font-size:14px">← Admin home</a>
   <h1>Poof Loot admin</h1>
-  <p>Find a card, see its ledger, resend, adjust, cancel or refund. Make and activate printed cards. Codes are never shown here.</p>
+  <p>Find a card, see its ledger, resend, adjust, cancel or refund. Post the posted ones. Make and activate printed cards. Codes are never shown here.</p>
 </header>
 <nav class="tabs" role="tablist">
   <a href="#cards" role="tab" data-tab="cards" aria-selected="true">Cards</a>
+  <a href="#topost" role="tab" data-tab="topost" aria-selected="false">To post<span class="count" data-post-count></span></a>
   <a href="#printed" role="tab" data-tab="printed" aria-selected="false">Printed cards<span class="count" data-tab-count></span></a>
 </nav>
 <main>
@@ -131,6 +158,47 @@
   </section>
  </div>
 
+ <div data-pane="topost" hidden>
+  <section class="panel">
+    <div class="row-between">
+      <div>
+        <h2>To post</h2>
+        <p class="small">Paid posted Poof Loot, oldest first. For each: <b>1.</b> print the message inside the greeting card (and the envelope if you like), <b>2.</b> pick a blank card and enter its serial (that activates it: write the Book Bucks and Drop Dead Date on it), <b>3.</b> pack and post it, then enter the tracking number. The buyer is emailed the tracking link. The recipient gets nothing by email.</p>
+      </div>
+      <button type="button" class="ghost" data-post-reload>Reload</button>
+    </div>
+    <div data-post-open style="margin-top:14px"><p class="empty">Loading…</p></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="row-between">
+        <h2>Greeting card stock</h2>
+        <button type="button" class="ghost" data-greet-sync>Refresh from Inventory</button>
+      </div>
+      <p class="small">As last copied from Zoho Inventory (about once an hour). A card is offered on the Poof Loot page while its stock is more than the orders waiting for it. After receiving stock or changing a price in Inventory, press Refresh rather than waiting.</p>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th>Occasion</th><th>SKU</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Waiting</th><th>Offered</th></tr></thead>
+          <tbody data-greet-rows><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="small" data-greet-synced></p>
+      <p class="msg" data-greet-msg hidden></p>
+    </section>
+
+    <section class="panel">
+      <h2>Posted and cancelled</h2>
+      <p class="small">The last 30. To correct a tracking number, press Fix (the buyer isn't emailed again). Lost in the post (tracking shows it never arrived)? On the Cards tab, open the order and <b>Cancel the card</b> with a note, so whoever finds it can't spend it. Then search a new blank's serial, <b>Activate</b> it for the same value (Where sold: Post; How paid: Another way; note: replaces PL-…), and post that one.</p>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th>Reference</th><th>Card</th><th>To</th><th class="num">Value</th><th>Status</th><th>Tracking</th></tr></thead>
+          <tbody data-post-done><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+ </div>
  <div data-pane="printed" hidden>
   <section class="panel">
     <h2>Printed card batches</h2>
@@ -241,11 +309,12 @@
       $('[data-count]').textContent = cards.length + (cards.length === 200 ? '+ cards (showing the newest 200)' : cards.length === 1 ? ' card' : ' cards');
       if (!cards.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'No cards match.' })])); return; }
       body.replaceChildren.apply(body, cards.map(function (c) {
-        var printed = c.kind === 'physical', blank = printed && c.initial_cents == null;
+        var posted = c.delivery === 'post', printed = c.kind === 'physical' && !posted, blank = c.kind === 'physical' && c.initial_cents == null;
         var tr = el('tr', { class: 'card-row' + (current && current.id === c.id ? ' sel' : ''), tabindex: '0' }, [
           el('td', { style: 'white-space:nowrap' }, [
             el('span', { class: 'mono', text: c.purchase_ref || (c.serial ? noLabel(c.serial) : '') }),
-            printed ? el('div', { class: 'small', text: c.purchase_ref && c.serial ? 'Printed ' + noLabel(c.serial) : 'Printed card' + (c.batch ? ', ' + c.batch : '') }) : null ]),
+            printed ? el('div', { class: 'small', text: c.purchase_ref && c.serial ? 'Printed ' + noLabel(c.serial) : 'Printed card' + (c.batch ? ', ' + c.batch : '') }) : null,
+            posted ? el('div', { class: 'small', text: 'Posted' + (c.serial ? ' ' + noLabel(c.serial) : '') }) : null ]),
           el('td', {}, [modeBadge(c.env)]),
           el('td', {}, [badge(blank ? 'not sold yet' : c.status, 'b-' + c.status)]),
           el('td', { class: 'mono', text: c.code_last4 ? '••••' + c.code_last4 : '' }),
@@ -254,7 +323,8 @@
           printed ? el('td', {}, [c.sold_by ? 'Sold by ' + c.sold_by : '', el('div', { class: 'small', text: c.source ? soldWhere(c.source) : '' })])
                   : el('td', {}, [c.purchaser_name || '', el('div', { class: 'small', text: c.purchaser_email || '' })]),
           printed ? el('td', {}, []) : el('td', {}, [c.recipient_name || '', el('div', { class: 'small', text: c.recipient_email || '' })]),
-          printed ? el('td', {}, []) : el('td', {}, [when(c.deliver_on, true), el('div', { class: 'small', text: c.delivered_at ? 'sent ' + when(c.delivered_at) : (c.delivery_status || '') })]),
+          printed ? el('td', {}, []) : posted ? el('td', {}, ['Post', el('div', { class: 'small', text: c.post_status || '' })])
+            : el('td', {}, [when(c.deliver_on, true), el('div', { class: 'small', text: c.delivered_at ? 'sent ' + when(c.delivered_at) : (c.delivery_status || '') })]),
           el('td', { text: when(c.expires_at, true) })
         ]);
         tr.dataset.id = c.id;
@@ -344,13 +414,25 @@
     return dl;
   }
   function render(j) {
-    var c = j.card, panel = $('[data-detail]'), printed = c.kind === 'physical';
+    var c = j.card, panel = $('[data-detail]'), posted = c.delivery === 'post', printed = c.kind === 'physical' && !posted;
     var head = el('div', {}, [
       el('h2', {}, [c.purchase_ref + ' ', modeBadge(c.env), ' ', badge(c.status, 'b-' + c.status)]),
       el('p', { class: 'small', text: aud(c.balance_cents) + ' left of ' + aud(c.initial_cents) + (c.code_last4 ? ' · card ••••' + c.code_last4 : ' · no code yet') +
         (printed ? ' · printed ' + noLabel(c.serial) : '') })
     ]);
-    var who = printed ? kv([
+    var who = posted ? kv([
+      ['Bought by', c.purchaser_name ? c.purchaser_name + ' <' + (c.purchaser_email || '') + '>' : ''],
+      ['Posted', (c.post_kind === 'greeting' ? 'In a greeting card' : 'Card only, to the buyer') + (c.post_status ? ' · ' + c.post_status : '')],
+      ['Post to', [c.ship_name, c.ship_line1, c.ship_line2, [c.ship_city, c.ship_state, c.ship_postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
+      ['Printed card', c.serial ? noLabel(c.serial) + (c.batch ? ', batch ' + c.batch : '') : 'not packed yet'],
+      ['Tracking', c.tracking || ''],
+      ['Bought', when(c.issued_at || c.created_at)],
+      ['Receipt email', c.receipt_status || ''],
+      ['Expires', when(c.expires_at, true)],
+      ['Refundable until', j.refundableUntil ? j.refundableUntil + (j.refundable ? ' (card value only, not the greeting card)' : ' (not refundable now)') : ''],
+      ['Refund', c.refund_status ? c.refund_status + (c.refund_cents ? ', ' + aud(c.refund_cents) : '') + (c.refund_at ? ', ' + when(c.refund_at) : '') : ''],
+      ['Refund note', c.refund_note || '']
+    ]) : printed ? kv([
       ['Printed card', noLabel(c.serial) + (c.batch ? ', batch ' + c.batch : '')],
       ['Sold', when(c.issued_at || c.created_at)],
       ['Where sold', soldWhere(c.source)],
@@ -409,7 +491,7 @@
   function actions(c, j) {
     var live = ['active', 'spent'].indexOf(c.status) >= 0;
     if (!live) return el('p', { class: 'small', text: 'This card is ' + c.status + ': there is nothing to do with it.' });
-    var box = el('div', { class: 'actions' }), printed = c.kind === 'physical';
+    var box = el('div', { class: 'actions' }), printed = c.kind === 'physical', posted = c.delivery === 'post';
     if (!printed) box.appendChild(actForm('Resend the card email', 'Sends ' + (c.send_to_me ? 'the buyer' : c.recipient_name || 'the recipient') + ' a NEW code; the old code stops working at once. Use it when a code is lost.', [], 'Resend with a new code', 'ghost', function () {
       if (!window.confirm('Send a new code to ' + (c.recipient_email || 'the recipient') + '? The old code will stop working.')) return null;
       return post(c, 'resend').then(function (r) { after(c); return r.message || 'Sent.'; });
@@ -423,7 +505,7 @@
       if (!window.confirm((cents > 0 ? 'Add ' : 'Take off ') + aud(Math.abs(cents)) + (cents > 0 ? ' to ' : ' from ') + c.purchase_ref + '?')) return null;
       return post(c, 'adjust', { amountCents: cents, note: f.note.value.trim() }).then(function (r) { after(c); return 'Done. New balance ' + aud(r.balanceCents) + '.'; });
     }));
-    if (j.refundable && !printed) box.appendChild(actForm('Refund to the buyer', 'Cancels the card and refunds its whole balance (' + aud(c.balance_cents) + ') to the card the buyer paid with. Only within 180 days of purchase.', [noteField()], 'Refund ' + aud(c.balance_cents), 'danger', function (f) {
+    if (j.refundable && (!printed || posted)) box.appendChild(actForm('Refund to the buyer', 'Cancels the card and refunds its whole balance (' + aud(c.balance_cents) + ') to the card the buyer paid with. Only within 180 days of purchase.' + (posted ? ' A posted card\u2019s greeting card isn\u2019t refunded.' : ''), [noteField()], 'Refund ' + aud(c.balance_cents), 'danger', function (f) {
       if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
       if (!window.confirm('Cancel ' + c.purchase_ref + ' and refund ' + aud(c.balance_cents) + ' to ' + (c.purchaser_name || 'the buyer') + '’s card? This can’t be undone.')) return null;
       return post(c, 'refund', { note: f.note.value.trim() }).then(function (r) { after(c); return 'Refunded ' + aud(r.refundCents) + ' (Stripe: ' + r.refundStatus + '). The card is cancelled.'; });
@@ -594,9 +676,265 @@
     }).catch(function (e) { say(e.message); }).then(function () { btn.disabled = false; });
   });
 
+
+  /* ---------- To post: posted Poof Loot (CoWork, 2 Dec 2026; Worker 2026-12-02.3, db/070) ----------
+     GET  /v1/admin/giftcards/topost            open (to post, packed; oldest first), done (last 30), greetings
+     POST /v1/admin/giftcards/gc_…/pack         { serial }   → writeOnCard { bookBucks, dropDeadDate }, message
+     POST /v1/admin/giftcards/gc_…/posted       { tracking } → buyer emailed the first time; again = correct the number
+     POST /v1/admin/giftcards/gc_…/cancel       { note }     → before packing only: everything refunded
+     POST /v1/admin/giftcards/greetings/sync                 → result, greetings
+     The message is printed from its own window (Print message), laid out on the flat greeting card sheet:
+     210 x 148 mm, message area 78 x 95 mm at 117 mm from the left and 24 mm from the top (CoWork's measurement, 29 Nov). */
+  var POST_STATUS = { 'to post': ['to post', 'b-pending'], packed: ['packed', 'b-expired'], posted: ['posted', 'b-active'], cancelled: ['cancelled', 'b-void'] };
+  var packedNow = {};   // id → the pack reply, so the "Write on the card" box survives a reload of the list
+  function postBadge(s) { var b = POST_STATUS[s] || [s || '', '']; return badge(b[0], b[1]); }
+  function money(c) { c = Number(c) || 0; return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); }
+  function writtenDate(iso) {   // the Drop Dead Date as written on the card: dd/mm/yyyy, Melbourne
+    if (!iso) return '';
+    try { return new Intl.DateTimeFormat('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Australia/Melbourne' }).format(new Date(iso)); }
+    catch (e) { return ''; }
+  }
+  function addressLines(o) {
+    return [o.ship_name, o.ship_line1, o.ship_line2, [o.ship_city, o.ship_state, o.ship_postcode].filter(Boolean).join(' ')].filter(Boolean);
+  }
+  function kindText(o) { return o.post_kind === 'greeting' ? 'Greeting card: ' + (o.occasion || o.greeting_sku || '') : 'Card only (to the buyer)'; }
+
+  /* A print window built with the DOM (never by pasting the customer's words into HTML). */
+  function printWindow(title, pageCss, build) {
+    var w = window.open('', '_blank');
+    if (!w) { window.alert('Your browser blocked the print window. Allow pop-ups for poofbooks.com and try again.'); return; }
+    var d = w.document;
+    d.open(); d.write('<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title></title></head><body></body></html>'); d.close();
+    d.title = title;
+    // Its own font rules with full addresses: a blank print window can't resolve the site's /assets/… paths reliably.
+    var o = location.origin, ff = d.createElement('style');
+    ff.textContent = ['Literata|literata-latin', 'DM Sans|dm-sans-latin'].map(function (x) { var p = x.split('|');
+      return "@font-face { font-family: '" + p[0] + "'; font-style: normal; font-weight: 100 1000; font-display: block; src: url('" + o + '/assets/fonts/' + p[1] + ".woff2') format('woff2'); }"; }).join(' ');
+    d.head.appendChild(ff);
+    var st = d.createElement('style'); st.textContent = pageCss; d.head.appendChild(st);
+    var help = d.createElement('div'); help.className = 'help'; d.body.appendChild(help);
+    var sheet = d.createElement('div'); sheet.className = 'sheet'; d.body.appendChild(sheet);
+    build(d, sheet, help);
+    var go = function () { try { w.focus(); w.print(); } catch (e) {} };
+    // Load the fonts before measuring and printing: Literata for the message, DM Sans for the envelope.
+    var f = d.fonts, wait = f && f.load ? Promise.all(['400 16px "Literata"', '600 16px "Literata"', '400 16px "DM Sans"', '700 16px "DM Sans"'].map(function (x) { return f.load(x).catch(function () {}); })) : Promise.resolve();
+    Promise.race([wait, new Promise(function (r) { setTimeout(r, 4000); })]).then(function () { if (w.fit) w.fit(); setTimeout(go, 150); });
+  }
+  var SCREEN_CSS = '@media screen { body { margin: 0; background: #E9E4F5; font-family: "DM Sans", system-ui, sans-serif; color: #18122B; } ' +
+    '.help { max-width: 820px; margin: 18px auto 12px; font-size: 14px; line-height: 1.5; } .help b { color: #C2185B; } ' +
+    '.help button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 8px 16px; background: #C2185B; color: #fff; cursor: pointer; margin-top: 6px; } ' +
+    '.sheet { margin: 0 auto 30px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.25); outline: 1px dashed #B9A3FF; } } ' +
+    '@media print { .help { display: none; } body { margin: 0; } .sheet { outline: 0; box-shadow: none; } } ';
+  function helpText(d, help, lines) {
+    lines.forEach(function (t) { var p = d.createElement('p'); p.style.margin = '0 0 6px'; p.innerHTML = t; help.appendChild(p); });   // fixed text only
+    var b = d.createElement('button'); b.type = 'button'; b.textContent = 'Print'; b.addEventListener('click', function () { d.defaultView.print(); }); help.appendChild(b);
+  }
+  function printMessage(o) {
+    var css = '@page { size: 210mm 148mm; margin: 0; } ' + SCREEN_CSS +
+      '.sheet { position: relative; width: 210mm; height: 148mm; overflow: hidden; } ' +
+      '.area { position: absolute; left: 117mm; top: 24mm; width: 78mm; height: 95mm; overflow: hidden; font-family: "Literata", Georgia, serif; color: #18122B; } ' +
+      '.area p { margin: 0; overflow-wrap: anywhere; } ' +
+      '.dear { font-size: 5.2mm; line-height: 1.3; font-weight: 600; margin-bottom: 4.1mm !important; } ' +
+      '.msg { font-size: 4.1mm; line-height: 1.5; white-space: pre-wrap; } ' +
+      '.from { font-size: 4.4mm; line-height: 1.4; font-weight: 600; margin-top: 4.1mm !important; } ' +
+      '@media screen { .area { outline: 1px dotted #FF5FA2; } }';
+    printWindow('Message ' + (o.purchase_ref || ''), css, function (d, sheet, help) {
+      helpText(d, help, [
+        '<b>Print message</b> for ' + 'the inside of the greeting card. Print at <b>Actual size (100%)</b>, no scaling, no margins. The dotted pink box shows the message area; it doesn’t print.',
+        'First time? Print on plain A5 paper and hold it against a card to check which way up the card goes in the tray.'
+      ]);
+      var area = d.createElement('div'); area.className = 'area'; sheet.appendChild(area);
+      var p1 = d.createElement('p'); p1.className = 'dear'; p1.textContent = o.dear || ('Dear ' + (o.recipient_name || '') + ','); area.appendChild(p1);
+      if (o.message) { var p2 = d.createElement('p'); p2.className = 'msg'; p2.textContent = String(o.message).replace(/\s+$/, ''); area.appendChild(p2); }
+      if (o.sign_off) { var p3 = d.createElement('p'); p3.className = 'from'; p3.textContent = o.sign_off; area.appendChild(p3); }
+      // Too long for the area (many line breaks, say)? Shrink a little, down to 80%, rather than cut words off.
+      d.defaultView.fit = function () {
+        var s = 1;
+        while (area.scrollHeight > area.clientHeight + 1 && s > 0.8) {
+          s -= 0.025;
+          p1.style.fontSize = (5.2 * s) + 'mm';
+          area.querySelectorAll('.msg').forEach(function (e) { e.style.fontSize = (4.1 * s) + 'mm'; });
+          area.querySelectorAll('.from').forEach(function (e) { e.style.fontSize = (4.4 * s) + 'mm'; });
+        }
+        if (area.scrollHeight > area.clientHeight + 1) {
+          var warn = d.createElement('p'); warn.style.cssText = 'margin:6px 0 0;color:#C62828;font-weight:700';
+          warn.textContent = 'This message is still too long for the card at 80%. The end will be cut off: check with the buyer before printing.';
+          help.insertBefore(warn, help.lastChild);
+        }
+      };
+    });
+  }
+  function printLabel(o) {   // a C6 envelope (162 x 114 mm), address in the lower right
+    var css = '@page { size: 162mm 114mm; margin: 0; } ' + SCREEN_CSS +
+      '.sheet { position: relative; width: 162mm; height: 114mm; overflow: hidden; } ' +
+      '.addr { position: absolute; left: 66mm; top: 54mm; width: 88mm; font-family: "DM Sans", Arial, sans-serif; color: #000; font-size: 5mm; line-height: 1.35; } ' +
+      '.addr p { margin: 0; } .addr .name { font-weight: 700; } .addr .last { text-transform: uppercase; letter-spacing: .02em; }';
+    printWindow('Envelope ' + (o.purchase_ref || ''), css, function (d, sheet, help) {
+      helpText(d, help, ['<b>Envelope</b>: a C6 envelope, printed at <b>Actual size (100%)</b>. Or copy the address by hand.']);
+      var a = d.createElement('div'); a.className = 'addr'; sheet.appendChild(a);
+      var lines = addressLines(o);
+      lines.forEach(function (t, i) { var p = d.createElement('p'); p.textContent = t; if (i === 0) p.className = 'name'; if (i === lines.length - 1) p.className = 'last'; a.appendChild(p); });
+    });
+  }
+
+  function writeOnPacked(o, r) {
+    var label = noLabel(o.serial || (r && r.serial));
+    var bb = r && r.writeOnCard ? r.writeOnCard.bookBucks : String((Number(o.initial_cents) || 0) / 100);
+    var dd = r && r.writeOnCard ? r.writeOnCard.dropDeadDate : writtenDate(o.expires_at);
+    return el('div', { class: 'write-on', role: 'status' }, [
+      el('p', { class: 'lead', text: 'Packed with ' + label + (o.env !== 'production' ? ' (test card)' : '') + '. Write on the card:' }),
+      el('p', { class: 'big' }, [el('span', { text: 'Book Bucks $' + bb }), el('span', { text: 'Drop Dead Date ' + dd })])
+    ]);
+  }
+  function step(n, title, kids, done) {
+    return el('div', { class: 'pstep' + (done ? ' done' : '') }, [el('span', { class: 'pn', text: done ? '✓' : String(n) }), el('div', {}, [el('b', { text: title })].concat(kids))]);
+  }
+  function inlineForm(fields, btnText, btnClass, run) {
+    var msg = el('p', { class: 'msg', hidden: '' });
+    var btn = el('button', { type: 'submit', class: btnClass || '', text: btnText });
+    var f = el('form', { class: 'row', autocomplete: 'off' }, fields.concat([btn]));
+    var wrap = el('div', {}, [f, msg]);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); msg.hidden = true;
+      var p = run(f); if (!p) return;
+      btn.disabled = true;
+      p.then(function (t) { if (t) { msg.className = 'msg ok'; msg.textContent = t; msg.hidden = false; } })
+       .catch(function (e) { msg.className = 'msg err'; msg.textContent = e.message; msg.hidden = false; btn.disabled = false; });
+    });
+    return wrap;
+  }
+  function orderCard(o) {
+    var greet = o.post_kind === 'greeting', st = o.post_status;
+    var head = el('div', { class: 'po-head' }, [
+      el('div', {}, [
+        el('h3', { class: 'po-title' }, [el('span', { class: 'mono', text: o.purchase_ref || '' }), ' ', modeBadge(o.env), ' ', postBadge(st)]),
+        el('p', { class: 'small', text: kindText(o) + ' · paid ' + when(o.issued_at || o.created_at) })
+      ]),
+      el('div', { class: 'po-money' }, [el('b', { text: bucks(o.initial_cents) }), o.greeting_cents ? el('div', { class: 'small', text: '+ ' + money(o.greeting_cents) + ' greeting card' }) : null])
+    ]);
+    var addr = el('div', { class: 'po-addr' }, [el('p', { class: 'lab', text: 'Post to' })].concat(addressLines(o).map(function (t, i) { return el('p', { class: i === 0 ? 'nm' : '', text: t }); }))
+      .concat([el('p', { class: 'small', style: 'margin-top:8px', text: 'Bought by ' + (o.purchaser_name || '') + (o.purchaser_email ? ' <' + o.purchaser_email + '>' : '') })]));
+    var inside = greet ? el('div', { class: 'po-inside' }, [el('p', { class: 'dear', text: o.dear || '' }), o.message ? el('p', { class: 'msg', text: o.message }) : el('p', { class: 'small', text: '(no message)' }),
+      o.sign_off ? el('p', { class: 'from', text: o.sign_off }) : null]) : null;
+
+    // 1. Print
+    var pm = el('button', { type: 'button', class: 'ghost', text: 'Print message' }); pm.addEventListener('click', function () { printMessage(o); });
+    var pl = el('button', { type: 'button', class: 'ghost', text: 'Envelope' }); pl.addEventListener('click', function () { printLabel(o); });
+    var s1 = step(1, greet ? 'Print the message inside the card' : 'Address the envelope', [el('div', { class: 'row' }, greet ? [pm, pl] : [pl])]);
+    // 2. Pack (enter the blank's serial: activates it)
+    var s2;
+    if (st === 'to post') {
+      s2 = step(2, 'Pick a blank card and enter its serial', [el('span', { class: 'small', text: 'The number top right on the back. It activates the card for ' + bucks(o.initial_cents) + ', expiring 3 years from today.' }),
+        inlineForm([el('input', { type: 'text', name: 'serial', placeholder: 'No. 000123', size: '12', inputmode: 'numeric', spellcheck: 'false' })], 'Pack', '', function (f) {
+          var v = f.serial.value.trim();
+          if (!/^(no\.?\s*)?\d{1,6}$/i.test(v)) return Promise.reject(new Error('Please type the serial on the back of the card, e.g. 000123.'));
+          if (!window.confirm('Activate ' + noLabel(v.replace(/\D/g, '')) + ' for ' + bucks(o.initial_cents) + ' and pack it for ' + (o.ship_name || 'this order') + '?')) return null;
+          return api(API + '/' + encodeURIComponent(o.id) + '/pack', { method: 'POST', body: JSON.stringify({ serial: v }) })
+            .then(function (r) { packedNow[o.id] = r; loadToPost(); return ''; });
+        })]);
+    } else s2 = step(2, 'Packed', [writeOnPacked(o, packedNow[o.id])], true);
+    // 3. Posted (tracking number)
+    var s3 = step(3, 'Post it, then enter the tracking number', st === 'to post'
+      ? [el('span', { class: 'small', text: 'After packing.' })]
+      : [el('span', { class: 'small', text: 'From the Australia Post label. The buyer gets "Your Poof Loot is on its way" with the tracking link.' }),
+         inlineForm([el('input', { type: 'text', name: 'tracking', placeholder: 'Tracking number', size: '24', spellcheck: 'false', autocapitalize: 'characters' })], 'Posted', '', function (f) {
+           var t = f.tracking.value.toUpperCase().replace(/\s+/g, '');
+           if (!/^[A-Z0-9]{8,40}$/.test(t)) return Promise.reject(new Error('Please type the Australia Post tracking number (letters and numbers).'));
+           return api(API + '/' + encodeURIComponent(o.id) + '/posted', { method: 'POST', body: JSON.stringify({ tracking: t }) })
+             .then(function (r) { delete packedNow[o.id]; loadToPost(); window.alert(r.message || 'Posted.'); return ''; });
+         })]);
+    var kids = [head, el('div', { class: 'po-body' + (inside ? '' : ' one') }, [addr, inside]), el('div', { class: 'po-steps' }, [s1, s2, s3])];
+    // Cancel: only before packing (refunds everything). After packing: Refund on the Cards tab (card value only).
+    if (st === 'to post') {
+      kids.push(el('details', { class: 'quiet' }, [el('summary', { text: 'Cancel this order (refunds everything)' }),
+        el('div', { class: 'act', style: 'margin-top:8px' }, [el('span', { class: 'small', text: 'Before packing only. Refunds ' + money((Number(o.initial_cents) || 0) + (Number(o.greeting_cents) || 0)) + ' (card value' + (o.greeting_cents ? ' and greeting card' : '') + ') to the buyer’s card. No blank is used.' }),
+          inlineForm([el('input', { type: 'text', name: 'note', placeholder: 'Why (kept with the order)', maxlength: '500', style: 'flex:1;min-width:220px' })], 'Cancel and refund', 'danger', function (f) {
+            var n = f.note.value.trim();
+            if (!n) return Promise.reject(new Error('Please write a note saying why.'));
+            if (!window.confirm('Cancel ' + o.purchase_ref + ' and refund everything to ' + (o.purchaser_name || 'the buyer') + '? This can’t be undone.')) return null;
+            return api(API + '/' + encodeURIComponent(o.id) + '/cancel', { method: 'POST', body: JSON.stringify({ note: n }) })
+              .then(function (r) { loadToPost(); search(); window.alert(r.message || 'Cancelled.'); return ''; });
+          })])]));
+    } else kids.push(el('p', { class: 'small', style: 'margin-top:10px', text: 'Packed, so it can no longer be cancelled here. To give money back, open it on the Cards tab and use Refund (the unspent card value only; the greeting card is kept).' }));
+    return el('article', { class: 'post-order' }, kids);
+  }
+  function renderGreetStock(list) {
+    var body = $('[data-greet-rows]');
+    if (!list.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 6, class: 'empty', text: 'No greeting cards copied from Inventory yet. Press Refresh from Inventory.' })])); return; }
+    var latest = '';
+    body.replaceChildren.apply(body, list.map(function (g) {
+      if (g.synced_at && g.synced_at > latest) latest = g.synced_at;
+      var stock = Number(g.stock) || 0, waiting = Number(g.waiting) || 0, offered = Number(g.active) === 1 && stock - waiting > 0;
+      return el('tr', {}, [
+        el('td', {}, [g.occasion || '', Number(g.active) === 1 ? null : el('div', { class: 'small', text: 'inactive in Inventory' })]),
+        el('td', { class: 'mono small', text: g.sku || '' }),
+        el('td', { class: 'num', text: money(g.price_cents ?? g.priceCents) }),
+        el('td', { class: 'num' + (stock <= 0 ? ' warn' : ''), text: String(stock) }),
+        el('td', { class: 'num', text: String(waiting) }),
+        el('td', {}, [offered ? badge('yes', 'b-active') : badge('no', 'b-expired')])
+      ]);
+    }));
+    $('[data-greet-synced]').textContent = latest ? 'Last copied from Inventory ' + when(latest) + '.' : '';
+  }
+  function renderDone(done) {
+    var body = $('[data-post-done]');
+    if (!done.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 6, class: 'empty', text: 'Nothing posted yet.' })])); return; }
+    body.replaceChildren.apply(body, done.map(function (o) {
+      var trk = null;
+      if (o.post_status === 'posted' && o.tracking) {
+        var fix = el('button', { type: 'button', class: 'ghost', style: 'padding:2px 10px;font-size:12px;margin-left:6px', text: 'Fix' });
+        fix.addEventListener('click', function () {
+          var t = window.prompt('Correct tracking number for ' + o.purchase_ref + ' (the buyer isn’t emailed again):', o.tracking);
+          if (t == null) return;
+          t = t.toUpperCase().replace(/\s+/g, '');
+          if (!/^[A-Z0-9]{8,40}$/.test(t)) { window.alert('That doesn’t look like a tracking number (letters and numbers).'); return; }
+          api(API + '/' + encodeURIComponent(o.id) + '/posted', { method: 'POST', body: JSON.stringify({ tracking: t }) })
+            .then(function (r) { window.alert(r.message || 'Corrected.'); loadToPost(); }).catch(function (e) { window.alert(e.message); });
+        });
+        trk = el('span', {}, [el('a', { href: o.trackingUrl || '#', target: '_blank', rel: 'noopener', class: 'mono', style: 'color:var(--lilac)', text: o.tracking }), fix]);
+      }
+      return el('tr', {}, [
+        el('td', { style: 'white-space:nowrap' }, [el('span', { class: 'mono', text: o.purchase_ref || '' }), ' ', modeBadge(o.env)]),
+        el('td', {}, [o.post_kind === 'greeting' ? (o.occasion || 'Greeting card') : 'Card only', el('div', { class: 'small', text: o.serial ? noLabel(o.serial) : '' })]),
+        el('td', {}, [o.ship_name || '', el('div', { class: 'small', text: [o.ship_city, o.ship_state].filter(Boolean).join(' ') })]),
+        el('td', { class: 'num', text: money(o.initial_cents) }),
+        el('td', {}, [postBadge(o.post_status), el('div', { class: 'small', text: when(o.post_status === 'posted' ? o.posted_at : (o.refund_at || o.issued_at), true) })]),
+        el('td', {}, [trk])
+      ]);
+    }));
+  }
+  function loadToPost() {
+    var box = $('[data-post-open]');
+    return api(API + '/topost').then(function (j) {
+      var open = j.open || [], waiting = open.filter(function (o) { return o.post_status === 'to post'; }).length;
+      $('[data-post-count]').textContent = waiting ? String(waiting) : '';
+      if (!open.length) box.replaceChildren(el('p', { class: 'empty', text: 'Nothing to post. Lovely.' }));
+      else box.replaceChildren.apply(box, open.map(orderCard));
+      renderGreetStock(j.greetings || []);
+      renderDone(j.done || []);
+    }).catch(function (e) {
+      box.replaceChildren(el('p', { class: 'empty' }, [el('span', { class: 'warn', text: e.message })]));
+    });
+  }
+  $('[data-post-reload]').addEventListener('click', function () { loadToPost(); });
+  $('[data-greet-sync]').addEventListener('click', function (ev) {
+    var btn = ev.currentTarget, msg = $('[data-greet-msg]');
+    btn.disabled = true; msg.hidden = true;
+    api(API + '/greetings/sync', { method: 'POST', body: '{}' }).then(function (r) {
+      // result is a short word from the Worker: 'synced 7', 'fresh', 'skipped (no Zoho key)' or 'failed: …'
+      var res = String(r.result || ''), m = res.match(/^synced (\d+)/);
+      if (m) say(msg, 'Copied ' + m[1] + ' greeting card' + (m[1] === '1' ? '' : 's') + ' from Inventory.', true);
+      else if (/^failed/.test(res)) say(msg, 'Inventory couldn\u2019t be reached: ' + res.replace(/^failed:\s*/, '') + '. The page keeps using the last copy.');
+      else say(msg, res ? 'Inventory: ' + res + '.' : 'Done.', !/^skipped/.test(res));
+      return loadToPost();
+    }).catch(function (e) { say(msg, e.message); }).then(function () { btn.disabled = false; });
+  });
+
   $('[data-search]').addEventListener('submit', function (ev) { ev.preventDefault(); search(); });
   if (location.hash === '#printed') showTab('printed');
+  if (location.hash === '#topost') showTab('topost');
   search();
+  loadToPost();
 })();
 </script>
 </body>
