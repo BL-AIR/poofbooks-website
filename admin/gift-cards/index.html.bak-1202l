@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Poof Loot admin · Poof Books</title>
+<!-- Poof Loot admin (CoWork, 29 Nov 2026). Behind Cloudflare Access (/admin/* and /v1/admin/*); the Worker checks the
+     Access token on every call as well. No analytics, no tag manager, nothing stored on the device. Codes are never
+     shown or sent anywhere: the Worker keeps only their hash and last 4.
+     Printed cards tab (CoWork, 29 Nov 2026, Worker 2026-11-29.4, db/069): batches table from the list reply's `stock`,
+     Make a batch (POST /v1/admin/giftcards/batch; the reply IS the printer's .xlsx, saved straight to Downloads from a
+     blob URL that is revoked at once; the codes are never kept, logged or shown), Cancel a batch's unsold cards
+     (POST …/batch/discard). Blank cards (gs_…) open with the activation form (POST /v1/admin/giftcards/gs_…/activate);
+     printed cards (kind physical) have no Resend or Refund to the buyer. Replaces the Worker's own page at
+     /v1/admin/giftcards/batch, which Claude Code redirects here.
+     To post tab (CoWork, 2 Dec 2026, Worker 2026-12-02.3, db/070): posted Poof Loot orders oldest first, Print message
+     (laid out on the flat greeting card sheet) and Envelope print windows built with the DOM, Pack by serial (activates the
+     blank; shows the Write on the card box), Posted with the tracking number (buyer emailed once; Fix corrects it), Cancel
+     before packing (refunds everything), greeting card stock from Inventory with Refresh. On the Cards tab a posted card
+     shows where it went and keeps Refund (card value only). -->
+<link rel="stylesheet" href="/assets/fonts/fonts.css?v=202611231400">
+<style>
+  :root { --night:#18122B; --surface:#221A3B; --raised:#2A2148; --line:#4A3D6E; --cream:#F4EFE6; --muted:#CFC6E8; --lilac:#B9A3FF; --pink:#FF5FA2; --red:#FF6B6B; --green:#7EE0B0; --amber:#FFC46B; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--night); color:var(--cream); font:15px/1.5 'DM Sans', system-ui, sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; font-weight:800; color:var(--pink); }
+  header p { margin:0; color:var(--muted); font-size:13px; }
+  main { padding:20px 24px 60px; max-width:1400px; margin:0 auto; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:16px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--lilac); font-weight:600; }
+  input, select, textarea { font:inherit; color:var(--cream); background:var(--surface); border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; text-transform:none; letter-spacing:0; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--lilac); outline-offset:1px; }
+  button { font:inherit; font-weight:700; border-radius:999px; padding:8px 16px; cursor:pointer; border:1.5px solid var(--pink); background:var(--pink); color:var(--night); }
+  button.ghost { background:transparent; color:var(--cream); border-color:var(--line); }
+  button.danger { background:transparent; color:var(--red); border-color:var(--red); }
+  button:disabled { opacity:.5; cursor:wait; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--lilac); font-weight:600; padding:8px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:8px; border-bottom:1px solid #332a55; vertical-align:top; }
+  tbody tr.card-row { cursor:pointer; }
+  tbody tr.card-row:hover, tbody tr.card-row.sel { background:var(--surface); }
+  .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .mono { font-family:'Courier New', monospace; }
+  .small { font-size:12px; color:var(--muted); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid var(--line); white-space:nowrap; }
+  .b-active { color:var(--green); border-color:var(--green); } .b-spent { color:var(--muted); } .b-void, .b-refused { color:var(--red); border-color:var(--red); }
+  .b-expired, .b-inactive, .b-unpaid { color:var(--amber); border-color:var(--amber); } .b-pending { color:var(--lilac); border-color:var(--lilac); }
+  .b-test { color:var(--amber); border-color:var(--amber); } .b-live { color:var(--pink); border-color:var(--pink); }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  @media (min-width:1100px) { .layout.open { grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr); } }
+  .panel { background:var(--surface); border:1.5px solid var(--line); border-radius:16px; padding:20px; }
+  .panel h2 { margin:0 0 4px; font-size:20px; }
+  .panel h3 { margin:22px 0 8px; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--lilac); }
+  dl.kv { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; margin:0; font-size:14px; }
+  dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-word; }
+  .actions { display:grid; gap:14px; }
+  .act { background:var(--raised); border-radius:12px; padding:12px 14px; display:grid; gap:8px; }
+  .act b { font-size:14px; } .act .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .act input[type=text], .act textarea { width:100%; }
+  .msg { margin:10px 0 0; font-size:14px; } .msg.ok { color:var(--green); } .msg.err { color:var(--red); }
+  .warn { color:var(--amber); }
+  details summary { cursor:pointer; color:var(--lilac); font-size:13px; margin-top:16px; }
+  .empty { color:var(--muted); padding:20px 8px; }
+  .table-wrap { overflow-x:auto; }
+  /* Tabs: Cards | Printed cards (one page, 29 Nov 2026) */
+  nav.tabs { display:flex; gap:6px; padding:0 24px; border-bottom:1px solid var(--line); max-width:1400px; margin:0 auto; }
+  nav.tabs a { padding:12px 16px 10px; color:var(--muted); text-decoration:none; font-weight:700; font-size:15px; border-bottom:3px solid transparent; margin-bottom:-1px; }
+  nav.tabs a:hover { color:var(--cream); }
+  nav.tabs a[aria-selected=true] { color:var(--pink); border-bottom-color:var(--pink); }
+  nav.tabs .count { font-weight:600; font-size:12px; color:var(--lilac); margin-left:6px; }
+  .stock-line { margin:-6px 0 14px; font-size:13px; color:var(--muted); }
+  .stock-line a { color:var(--lilac); }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; align-items:start; margin-top:24px; }
+  @media (min-width:1000px) { .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+  .fields input, .fields select { width:100%; }
+  .radios { display:flex; gap:18px; flex-wrap:wrap; text-transform:none; letter-spacing:0; font-weight:400; color:var(--cream); font-size:14px; }
+  .radios label { flex-direction:row; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-size:14px; font-weight:400; color:var(--cream); }
+  .write-on { background:var(--cream); color:var(--night); border-radius:14px; padding:16px 18px; margin:0 0 16px; }
+  .write-on .lead { font-size:12px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:#6B4FD8; margin:0 0 6px; }
+  .write-on .big { font-size:24px; font-weight:800; line-height:1.25; margin:0; display:flex; flex-wrap:wrap; column-gap:28px; }
+  .write-on .big span { white-space:nowrap; }
+  .write-on .sep { color:#C2185B; }
+  .done-box { background:var(--raised); border:1.5px solid var(--green); border-radius:12px; padding:12px 14px; margin-top:12px; font-size:14px; }
+  .done-box b { color:var(--green); }
+  details.quiet { margin-top:24px; }
+  details.quiet > summary { font-size:13px; color:var(--muted); }
+  .serial { font-family:'Courier New', monospace; white-space:nowrap; }
+  /* To post (2 Dec 2026) */
+  .row-between { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  .post-order { background:var(--raised); border:1.5px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 16px; }
+  .po-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .po-title { margin:0; font-size:17px; text-transform:none; letter-spacing:0; color:var(--cream); }
+  .po-money { text-align:right; } .po-money b { font-size:17px; color:var(--pink); }
+  .po-body { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin:14px 0; }
+  @media (min-width:800px) { .po-body { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); } .po-body.one { grid-template-columns:minmax(0,1fr); } }
+  .po-addr p { margin:0; } .po-addr .lab { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--lilac); font-weight:600; margin-bottom:4px; }
+  .po-addr .nm { font-weight:700; font-size:16px; }
+  .po-inside { background:#FBF7EF; color:#18122B; border-radius:8px; padding:14px 16px; font-family:'Literata', Georgia, serif; }
+  .po-inside p { margin:0; overflow-wrap:anywhere; } .po-inside .dear { font-weight:600; font-size:16px; margin-bottom:8px; }
+  .po-inside .msg { white-space:pre-wrap; font-size:14px; line-height:1.5; } .po-inside .from { font-weight:600; margin-top:8px; }
+  .po-inside .small { color:#6B5F86; }
+  .po-steps { display:grid; gap:10px; }
+  .pstep { display:grid; grid-template-columns:28px 1fr; gap:10px; align-items:start; background:var(--surface); border-radius:12px; padding:10px 12px; }
+  .pstep > div { display:grid; gap:6px; } .pstep b { font-size:14px; }
+  .pn { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; background:var(--line); color:var(--cream); }
+  .pstep.done .pn { background:var(--green); color:var(--night); }
+  .pstep .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pstep .write-on { margin:0; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/admin/" style="color:var(--lilac);text-decoration:none;font-weight:700;font-size:14px">← Admin home</a>
+  <h1>Poof Loot admin</h1>
+  <p>Find a card, see its ledger, resend, adjust, cancel or refund. Post the posted ones. Make and activate printed cards. Codes are never shown here.</p>
+</header>
+<nav class="tabs" role="tablist">
+  <a href="#topost" role="tab" data-tab="topost" aria-selected="true">To post<span class="count" data-post-count></span></a>
+  <a href="#cards" role="tab" data-tab="cards" aria-selected="false">Gift Cards Management</a>
+  <a href="#printed" role="tab" data-tab="printed" aria-selected="false">Printed Gift Cards Batches<span class="count" data-tab-count></span></a>
+</nav>
+<main>
+ <div data-pane="cards" hidden>
+  <p class="stock-line" data-stock-line hidden></p>
+  <form class="bar" data-search>
+    <label>Search<input type="search" name="q" placeholder="Last 4, serial, PL-reference or email" size="34" autocomplete="off" spellcheck="false"></label>
+    <label>Status<select name="status">
+      <option value="">Any</option><option>active</option><option>spent</option><option>pending</option><option>unpaid</option>
+      <option>refused</option><option>expired</option><option>void</option><option>inactive</option></select></label>
+    <label>Mode<select name="env"><option value="">Both</option><option value="production">Live</option><option value="sandbox">Test</option></select></label>
+    <button type="submit">Search</button>
+    <span class="small" data-count></span>
+  </form>
+
+  <div class="layout" data-layout>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Reference</th><th>Mode</th><th>Status</th><th>Card</th><th class="num">Value</th><th class="num">Balance</th><th>Bought by</th><th>For</th><th>Send date</th><th>Expires</th></tr></thead>
+        <tbody data-rows><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <section class="panel" data-detail hidden></section>
+  </div>
+
+  <section class="panel" style="margin-top:32px;max-width:640px">
+    <h2>Refund a book order</h2>
+    <p class="small">The whole order. Any Poof Loot part goes back on the card; the rest goes back to the payment card through Stripe. Record it in Zoho Books and the CRM by hand afterwards (you'll get an email reminding you).</p>
+    <form class="act" data-order-refund style="margin-top:10px">
+      <div class="row"><label style="flex:0 0 auto">Order number<input type="text" name="ref" placeholder="PB-XXXXXX" size="14" autocomplete="off" spellcheck="false"></label></div>
+      <label>Why (kept with the order)<input type="text" name="note" maxlength="500" autocomplete="off"></label>
+      <div class="row"><button type="submit" class="danger">Refund the whole order</button></div>
+      <p class="msg" data-order-msg hidden></p>
+    </form>
+  </section>
+ </div>
+
+ <div data-pane="topost">
+  <section class="panel">
+    <div class="row-between">
+      <div>
+        <h2>To post</h2>
+        <p class="small">Paid posted Poof Loot, oldest first. For each: <b>1.</b> print the message inside the greeting card (and the envelope if you like), <b>2.</b> pick a blank card and enter its serial (that activates it: write the Book Bucks and Drop Dead Date on it), <b>3.</b> pack and post it, then enter the tracking number. The buyer is emailed the tracking link. The recipient gets nothing by email.</p>
+      </div>
+      <button type="button" class="ghost" data-post-reload>Reload</button>
+    </div>
+    <div data-post-open style="margin-top:14px"><p class="empty">Loading…</p></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="row-between">
+        <h2>Greeting card stock</h2>
+        <button type="button" class="ghost" data-greet-sync>Refresh from Inventory</button>
+      </div>
+      <p class="small">As last copied from Zoho Inventory (about once an hour). A card is offered on the Poof Loot page while its stock is more than the orders waiting for it. After receiving stock or changing a price in Inventory, press Refresh rather than waiting.</p>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th>Occasion</th><th>SKU</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Waiting</th><th>Offered</th></tr></thead>
+          <tbody data-greet-rows><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="small" data-greet-synced></p>
+      <p class="msg" data-greet-msg hidden></p>
+    </section>
+
+    <section class="panel">
+      <h2>Posted and cancelled</h2>
+      <p class="small">The last 30. To correct a tracking number, press Fix (the buyer isn't emailed again). Lost in the post (tracking shows it never arrived)? On the Gift Cards Management tab, open the order and <b>Cancel the card</b> with a note, so whoever finds it can't spend it. Then search a new blank's serial, <b>Activate</b> it for the same value (Where sold: Post; How paid: Another way; note: replaces PL-…), and post that one.</p>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th>Reference</th><th>Card</th><th>To</th><th class="num">Value</th><th>Status</th><th>Tracking</th></tr></thead>
+          <tbody data-post-done><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+ </div>
+ <div data-pane="printed" hidden>
+  <section class="panel">
+    <h2>Printed card batches</h2>
+    <p class="small">Every batch made so far. Blank cards are worth nothing until they are activated at the sale. To find one card, search its serial (e.g. 123) on the Gift Cards Management tab; a card joins the main list once it is sold.</p>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Batch</th><th class="num">Cards</th><th>Serials</th><th class="num">Unsold</th><th class="num">Sold</th><th class="num">Cancelled</th><th></th></tr></thead>
+        <tbody data-batches><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Make a batch</h2>
+      <p class="small">Makes the blank cards and downloads the printer's spreadsheet of serials and codes. <b class="warn">The file downloads once and can't be made again</b>: it is the only copy of the codes.</p>
+      <form class="act" data-make style="margin-top:12px" autocomplete="off">
+        <div class="radios" role="radiogroup" aria-label="Real or test cards">
+          <label><input type="radio" name="env" value="production" checked> Real cards</label>
+          <label><input type="radio" name="env" value="sandbox"> Test cards</label>
+        </div>
+        <div class="fields">
+          <label>Batch name<input type="text" name="batch" maxlength="24" placeholder="CPC-2026-12" spellcheck="false"></label>
+          <label>First serial<input type="number" name="from" min="1" max="999999" step="1" inputmode="numeric"></label>
+          <label>Last serial<input type="number" name="to" min="1" max="999999" step="1" inputmode="numeric"></label>
+        </div>
+        <span class="small" data-make-hint></span>
+        <label>Type the batch name again<input type="text" name="confirm" maxlength="24" spellcheck="false"></label>
+        <div class="row"><button type="submit" data-make-btn>Make the batch and download</button></div>
+        <p class="msg" data-make-msg hidden></p>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>When a card is sold</h2>
+      <p class="small">On the Gift Cards Management tab, search the card's serial (the number top right on the back, e.g. 123), open it, and fill in <b>Activate this card</b>: the amount, where it was sold, how it was paid and who sold it. The page then tells you what to write on the card: its Book Bucks and Drop Dead Date.</p>
+      <p class="small">Refunding a printed card: give the money back the same way it was paid, then open the card and <b>Cancel</b> it with a note.</p>
+      <details class="quiet">
+        <summary>Cancel a batch's unsold cards (only if its file was lost before the printer got it)</summary>
+        <form class="act" data-discard style="margin-top:10px" autocomplete="off">
+          <span class="small">Every unsold card in the batch stops working for good. Sold cards keep working. Then make a new batch under a new name.</span>
+          <label>Batch<select name="batch" data-discard-batch><option value="">Choose a batch</option></select></label>
+          <label>Type the batch name again<input type="text" name="confirm" maxlength="24" spellcheck="false"></label>
+          <label>Why (kept with the cards)<input type="text" name="note" maxlength="500"></label>
+          <div class="row"><button type="submit" class="ghost">Cancel the unsold cards</button></div>
+          <p class="msg" data-discard-msg hidden></p>
+        </form>
+      </details>
+    </section>
+  </div>
+ </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var API = '/v1/admin/giftcards';
+  var current = null;   // the card open in the panel
+
+  function aud(c) { var n = (Number(c) || 0) / 100; return (n < 0 ? '−' : '') + 'A$' + Math.abs(n).toFixed(2); }
+  function when(iso, dateOnly) {
+    if (!iso) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) iso += 'T00:00:00+11:00';
+    var d = new Date(iso); if (isNaN(d)) return String(iso);
+    var o = dateOnly ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Melbourne' }
+                     : { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Melbourne' };
+    return new Intl.DateTimeFormat('en-AU', o).format(d);
+  }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'class') e.className = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (k) { if (k != null) e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
+    return e;
+  }
+  function badge(text, cls) { return el('span', { class: 'badge ' + (cls || ''), text: text }); }
+  function modeBadge(env) { return env === 'production' ? badge('Live', 'b-live') : badge('Test', 'b-test'); }
+  /* printed cards */
+  var SOLD_WHERE = { website: 'Website', 'ios-app': 'iOS app', shop: 'Shop', event: 'Event', stockist: 'Stockist', post: 'Post', other: 'Other' };
+  var PAID_HOW = { stripe: 'Card (Stripe)', cash: 'Cash', other: 'Another way' };
+  function noLabel(serial) { return serial ? 'No. ' + String(serial).padStart(6, '0') : ''; }
+  function soldWhere(k) { return SOLD_WHERE[k] || k || ''; }
+  function paidHow(k) { return PAID_HOW[k] || k || ''; }
+  function bucks(cents) { var d = Number(cents) / 100; return '$' + (d % 1 ? d.toFixed(2) : String(d)) + ' Book Bucks'; }
+  function api(path, opts) {
+    return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}))
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) {}
+          if (r.status === 403) throw new Error('Not allowed. Sign in through Cloudflare Access with the admin email, then reload.');
+          if (!j) throw new Error('Unexpected reply (' + r.status + '). If you were signed out, reload the page.');
+          if (!r.ok && !j.ok) throw new Error(j.error || j.message || ('Error ' + r.status));
+          return j;
+        });
+      });
+  }
+
+  /* ---------- list ---------- */
+  function search() {
+    var f = $('[data-search]');
+    var p = new URLSearchParams();
+    ['q', 'status', 'env'].forEach(function (k) { var v = f[k].value.trim(); if (v) p.set(k, v); });
+    var body = $('[data-rows]');
+    body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'Loading…' })]));
+    return api(API + (p.toString() ? '?' + p : '')).then(function (j) {
+      var cards = j.cards || [];
+      renderStock(j.stock || []);
+      $('[data-count]').textContent = cards.length + (cards.length === 200 ? '+ cards (showing the newest 200)' : cards.length === 1 ? ' card' : ' cards');
+      if (!cards.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'No cards match.' })])); return; }
+      body.replaceChildren.apply(body, cards.map(function (c) {
+        var posted = c.delivery === 'post', printed = c.kind === 'physical' && !posted, blank = c.kind === 'physical' && c.initial_cents == null;
+        var tr = el('tr', { class: 'card-row' + (current && current.id === c.id ? ' sel' : ''), tabindex: '0' }, [
+          el('td', { style: 'white-space:nowrap' }, [
+            el('span', { class: 'mono', text: c.purchase_ref || (c.serial ? noLabel(c.serial) : '') }),
+            printed ? el('div', { class: 'small', text: c.purchase_ref && c.serial ? 'Printed ' + noLabel(c.serial) : 'Printed card' + (c.batch ? ', ' + c.batch : '') }) : null,
+            posted ? el('div', { class: 'small', text: 'Posted' + (c.serial ? ' ' + noLabel(c.serial) : '') }) : null ]),
+          el('td', {}, [modeBadge(c.env)]),
+          el('td', {}, [badge(blank ? 'not sold yet' : c.status, 'b-' + c.status)]),
+          el('td', { class: 'mono', text: c.code_last4 ? '••••' + c.code_last4 : '' }),
+          el('td', { class: 'num', text: blank ? 'Not sold yet' : aud(c.initial_cents) }),
+          el('td', { class: 'num', text: blank ? '' : aud(c.balance_cents) }),
+          printed ? el('td', {}, [c.sold_by ? 'Sold by ' + c.sold_by : '', el('div', { class: 'small', text: c.source ? soldWhere(c.source) : '' })])
+                  : el('td', {}, [c.purchaser_name || '', el('div', { class: 'small', text: c.purchaser_email || '' })]),
+          printed ? el('td', {}, []) : el('td', {}, [c.recipient_name || '', el('div', { class: 'small', text: c.recipient_email || '' })]),
+          printed ? el('td', {}, []) : posted ? el('td', {}, ['Post', el('div', { class: 'small', text: c.post_status || '' })])
+            : el('td', {}, [when(c.deliver_on, true), el('div', { class: 'small', text: c.delivered_at ? 'sent ' + when(c.delivered_at) : (c.delivery_status || '') })]),
+          el('td', { text: when(c.expires_at, true) })
+        ]);
+        tr.dataset.id = c.id;
+        tr.addEventListener('click', function () { open(c.id); });
+        tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') open(c.id); });
+        return tr;
+      }));
+    }).catch(function (e) {
+      body.replaceChildren(el('tr', {}, [el('td', { colspan: 10, class: 'empty' }, [el('span', { class: 'warn', text: e.message })])]));
+    });
+  }
+
+  /* ---------- one card ---------- */
+  var SHOWN = ['id', 'env', 'status', 'kind', 'code_last4', 'initial_cents', 'balance_cents', 'purchase_ref', 'purchaser_name', 'purchaser_email',
+    'recipient_name', 'recipient_email', 'send_to_me', 'message', 'deliver_on', 'delivered_at', 'delivery_status', 'receipt_status', 'created_at',
+    'issued_at', 'expires_at', 'refund_status', 'refund_cents', 'refund_at', 'refund_note', 'refund_id'];
+  function open(id, announce) {
+    var panel = $('[data-detail]');
+    panel.hidden = false; $('[data-layout]').classList.add('open');
+    panel.replaceChildren(el('p', { class: 'small', text: 'Loading…' }));
+    Array.prototype.forEach.call(document.querySelectorAll('tr.card-row'), function (tr) { tr.classList.toggle('sel', tr.dataset.id === id); });
+    return api(API + '/' + encodeURIComponent(id)).then(function (j) {
+      current = j.card;
+      if (j.printed) renderBlank(j); else render(j);
+      if (announce) panel.insertBefore(announce, panel.firstChild);
+    }).catch(function (e) { panel.replaceChildren(el('p', { class: 'msg err', text: e.message })); });
+  }
+  // What to write on a printed card after activation: big and plain, at the top of the new card's panel.
+  function writeOnBox(r) {
+    var w = r.writeOnCard || {};
+    return el('div', { class: 'write-on', role: 'status' }, [
+      el('p', { class: 'lead', text: 'Activated ' + (r.label || noLabel(r.serial)) + (r.test ? ' (test card)' : '') + '. Write on the card:' }),
+      el('p', { class: 'big' }, [el('span', { text: 'Book Bucks $' + (w.bookBucks || '') }), el('span', { text: 'Drop Dead Date ' + (w.dropDeadDate || '') })])
+    ]);
+  }
+
+  /* ---------- a blank printed card (gift_card_stock, gs_…) ---------- */
+  var STOCK_STATUS = { inactive: 'not sold yet', activated: 'sold', discarded: 'cancelled' };
+  function renderBlank(j) {
+    var c = j.card, panel = $('[data-detail]');
+    var kids = [
+      el('h2', {}, [noLabel(c.serial) + ' ', modeBadge(c.env), ' ', badge(STOCK_STATUS[c.status] || c.status, c.status === 'discarded' ? 'b-void' : 'b-' + c.status)]),
+      el('p', { class: 'small', text: 'Printed card' + (c.code_last4 ? ' ••••' + c.code_last4 : '') + ', batch ' + (c.batch || '') + '. ' +
+        (c.status === 'inactive' ? 'Worth nothing until it is activated.' : '') }),
+      kv([['Batch', c.batch || ''], ['Serial', noLabel(c.serial)], ['Made', when(c.created_at)], ['Made by', (c.created_by || '').replace(/^admin:/, '')],
+          ['Sold', c.activated_at ? when(c.activated_at) : ''], ['Note', c.note || '']])
+    ];
+    if (c.status === 'activated' && c.card_id) {
+      var go = el('button', { type: 'button', class: 'ghost', text: 'Open the sold card' });
+      go.addEventListener('click', function () { open(c.card_id); });
+      kids.push(el('div', { class: 'row', style: 'margin-top:14px' }, [go]));
+    }
+    if (j.activatable) kids.push(el('h3', { text: 'Activate this card' }), activateForm(c, j));
+    else if (c.status === 'discarded') kids.push(el('p', { class: 'small', style: 'margin-top:14px', text: 'This card was cancelled before it was sold. It will never work.' }));
+    panel.replaceChildren.apply(panel, kids);
+  }
+  function activateForm(c, j) {
+    var a = j.amounts || { minCents: 2000, maxCents: 30000 }, lo = a.minCents / 100, hi = a.maxCents / 100;
+    var src = j.saleSources || { shop: 1, event: 1, stockist: 1, post: 1, other: 1 }, paid = j.paidBy || { stripe: 1, cash: 1, other: 1 };
+    function pick(name, map, label) {
+      return el('label', {}, [label, el('select', { name: name }, [el('option', { value: '', text: 'Choose…' })].concat(Object.keys(map).map(function (k) {
+        return el('option', { value: k, text: name === 'paidBy' ? paidHow(k) : soldWhere(k) });
+      })))]);
+    }
+    return actForm('Sell it', 'The card goes live straight away and expires 3 years from today. No email is sent: the code is on the card.', [
+      el('div', { class: 'fields' }, [
+        el('label', {}, ['Amount in dollars', el('input', { type: 'number', name: 'amt', min: String(lo), max: String(hi), step: '1', inputmode: 'numeric', placeholder: lo + ' to ' + hi })]),
+        pick('source', src, 'Where sold'), pick('paidBy', paid, 'How paid')
+      ]),
+      el('label', {}, ['Sold by', el('input', { type: 'text', name: 'soldBy', maxlength: '80', autocomplete: 'off' })]),
+      el('label', {}, ['Note (optional)', el('input', { type: 'text', name: 'note', maxlength: '500', autocomplete: 'off' })])
+    ], 'Activate', '', function (f) {
+      var dollars = Number(f.amt.value);
+      if (!f.amt.value || !Number.isInteger(dollars) || dollars < lo || dollars > hi) return Promise.reject(new Error('Please give a whole-dollar amount from $' + lo + ' to $' + hi + '.'));
+      if (!f.source.value) return Promise.reject(new Error('Please say where the card was sold.'));
+      if (!f.paidBy.value) return Promise.reject(new Error('Please say how it was paid.'));
+      if (!f.soldBy.value.trim()) return Promise.reject(new Error('Please say who sold it.'));
+      if (!window.confirm('Activate ' + noLabel(c.serial) + ' for ' + bucks(dollars * 100) + '?')) return null;
+      return api(API + '/' + encodeURIComponent(c.id) + '/activate', { method: 'POST', body: JSON.stringify({
+        amountCents: dollars * 100, source: f.source.value, paidBy: f.paidBy.value, soldBy: f.soldBy.value.trim(), note: f.note.value.trim() }) })
+        .then(function (r) { open(r.cardId, writeOnBox(r)); search(); return 'Activated.'; });
+    });
+  }
+  function kv(pairs) {
+    var dl = el('dl', { class: 'kv' });
+    pairs.forEach(function (p) { if (p[1] === '' || p[1] == null) return; dl.appendChild(el('dt', { text: p[0] })); dl.appendChild(el('dd', {}, [p[1]])); });
+    return dl;
+  }
+  function render(j) {
+    var c = j.card, panel = $('[data-detail]'), posted = c.delivery === 'post', printed = c.kind === 'physical' && !posted;
+    var head = el('div', {}, [
+      el('h2', {}, [c.purchase_ref + ' ', modeBadge(c.env), ' ', badge(c.status, 'b-' + c.status)]),
+      el('p', { class: 'small', text: aud(c.balance_cents) + ' left of ' + aud(c.initial_cents) + (c.code_last4 ? ' · card ••••' + c.code_last4 : ' · no code yet') +
+        (printed ? ' · printed ' + noLabel(c.serial) : '') })
+    ]);
+    var who = posted ? kv([
+      ['Bought by', c.purchaser_name ? c.purchaser_name + ' <' + (c.purchaser_email || '') + '>' : ''],
+      ['Posted', (c.post_kind === 'greeting' ? 'Inside a greeting card' : 'Gift card only, to the buyer') + (c.post_status ? ' · ' + c.post_status : '')],
+      ['Post to', [c.ship_name, c.ship_line1, c.ship_line2, [c.ship_city, c.ship_state, c.ship_postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
+      ['Printed card', c.serial ? noLabel(c.serial) + (c.batch ? ', batch ' + c.batch : '') : 'not packed yet'],
+      ['Tracking', c.tracking || ''],
+      ['Bought', when(c.issued_at || c.created_at)],
+      ['Receipt email', c.receipt_status || ''],
+      ['Expires', when(c.expires_at, true)],
+      ['Refundable until', j.refundableUntil ? j.refundableUntil + (j.refundable ? ' (card value only, not the greeting card)' : ' (not refundable now)') : ''],
+      ['Refund', c.refund_status ? c.refund_status + (c.refund_cents ? ', ' + aud(c.refund_cents) : '') + (c.refund_at ? ', ' + when(c.refund_at) : '') : ''],
+      ['Refund note', c.refund_note || '']
+    ]) : printed ? kv([
+      ['Printed card', noLabel(c.serial) + (c.batch ? ', batch ' + c.batch : '')],
+      ['Sold', when(c.issued_at || c.created_at)],
+      ['Where sold', soldWhere(c.source)],
+      ['How paid', paidHow(c.paid_by)],
+      ['Sold by', c.sold_by || ''],
+      ['Expires', when(c.expires_at, true)],
+      ['Refund', 'Paid in person: give the money back the same way, then cancel the card below with a note.']
+    ]) : kv([
+      ['Bought by', c.purchaser_name ? c.purchaser_name + ' <' + (c.purchaser_email || '') + '>' : ''],
+      ['For', c.send_to_me ? 'Themselves' : (c.recipient_name ? c.recipient_name + ' <' + (c.recipient_email || '') + '>' : '')],
+      ['Note', c.message || ''],
+      ['Bought', when(c.issued_at || c.created_at)],
+      ['Send date', when(c.deliver_on, true)],
+      ['Card email', c.delivered_at ? 'sent ' + when(c.delivered_at) : (c.delivery_status || 'not sent yet')],
+      ['Receipt email', c.receipt_status || ''],
+      ['Expires', when(c.expires_at, true)],
+      ['Refundable until', j.refundableUntil ? j.refundableUntil + (j.refundable ? '' : ' (not refundable now)') : ''],
+      ['Refund', c.refund_status ? c.refund_status + (c.refund_cents ? ', ' + aud(c.refund_cents) : '') + (c.refund_at ? ', ' + when(c.refund_at) : '') : ''],
+      ['Refund note', c.refund_note || '']
+    ]);
+    var ledger = el('table', {}, [
+      el('thead', {}, [el('tr', {}, [el('th', { text: 'When' }), el('th', { text: 'What' }), el('th', { class: 'num', text: 'Amount' }), el('th', { text: 'Order' }), el('th', { text: 'By / note' })])]),
+      el('tbody', {}, (j.ledger || []).map(function (t) {
+        return el('tr', {}, [el('td', { class: 'small', text: when(t.created_at) }), el('td', { text: t.type }), el('td', { class: 'num', text: aud(t.amount_cents) }),
+          el('td', { class: 'mono', text: t.order_ref || '' }), el('td', { class: 'small', text: [t.created_by, t.note].filter(Boolean).join(' · ') })]);
+      }))
+    ]);
+    var holds = (j.holds || []).filter(function (h) { return h.status === 'held'; });
+    var kids = [head, who, el('h3', { text: 'Ledger' }), ledger,
+      el('p', { class: 'small ' + (j.balanced ? '' : 'warn'), text: j.balanced ? 'Ledger adds up to the balance.' : 'Warning: the ledger adds up to ' + aud(j.ledgerTotal) + ', not the balance ' + aud(c.balance_cents) + '. Tell Claude Code.' })];
+    if (holds.length) kids.push(el('p', { class: 'warn', text: 'A checkout is holding ' + aud(holds[0].amount_cents) + ' for order ' + holds[0].order_ref + ' right now. Cancel and refund wait until it finishes (up to 40 minutes).' }));
+    kids.push(el('h3', { text: 'Actions' }), actions(c, j));
+    var all = el('details', {}, [el('summary', { text: 'All fields' }), kv(Object.keys(c).filter(function (k) { return SHOWN.indexOf(k) < 0 || k === 'id'; }).map(function (k) { return [k, c[k] == null ? '' : String(c[k])]; }))]);
+    kids.push(all);
+    panel.replaceChildren.apply(panel, kids);
+  }
+
+  function actForm(title, help, fields, btnText, btnClass, run) {
+    var msg = el('p', { class: 'msg', hidden: '' });
+    var btn = el('button', { type: 'submit', class: btnClass || '', text: btnText });
+    var f = el('form', { class: 'act' }, [el('b', { text: title }), help ? el('span', { class: 'small', text: help }) : null].concat(fields).concat([el('div', { class: 'row' }, [btn]), msg]));
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); msg.hidden = true;
+      var p = run(f); if (!p) return;
+      btn.disabled = true;
+      p.then(function (text) { msg.className = 'msg ok'; msg.textContent = text; msg.hidden = false; })
+       .catch(function (e) { msg.className = 'msg err'; msg.textContent = e.message; msg.hidden = false; })
+       .then(function () { btn.disabled = false; });
+    });
+    return f;
+  }
+  function noteField() { return el('label', {}, ['Why (kept in the ledger)', el('input', { type: 'text', name: 'note', maxlength: '500', autocomplete: 'off' })]); }
+  function post(c, action, body) { return api(API + '/' + encodeURIComponent(c.id) + '/' + action, { method: 'POST', body: JSON.stringify(body || {}) }); }
+  function after(c) { return Promise.all([open(c.id), search()]); }
+
+  function actions(c, j) {
+    var live = ['active', 'spent'].indexOf(c.status) >= 0;
+    if (!live) return el('p', { class: 'small', text: 'This card is ' + c.status + ': there is nothing to do with it.' });
+    var box = el('div', { class: 'actions' }), printed = c.kind === 'physical', posted = c.delivery === 'post';
+    if (!printed) box.appendChild(actForm('Resend the card email', 'Sends ' + (c.send_to_me ? 'the buyer' : c.recipient_name || 'the recipient') + ' a NEW code; the old code stops working at once. Use it when a code is lost.', [], 'Resend with a new code', 'ghost', function () {
+      if (!window.confirm('Send a new code to ' + (c.recipient_email || 'the recipient') + '? The old code will stop working.')) return null;
+      return post(c, 'resend').then(function (r) { after(c); return r.message || 'Sent.'; });
+    }));
+    box.appendChild(actForm('Adjust the balance', 'Add or take off an amount, e.g. 5 or -5 (dollars). For goodwill or to fix a mistake.', [
+      el('label', {}, ['Amount in dollars', el('input', { type: 'number', name: 'amt', step: '0.01', inputmode: 'decimal', style: 'width:10em' })]), noteField()
+    ], 'Adjust', 'ghost', function (f) {
+      var cents = Math.round(Number(f.amt.value) * 100);
+      if (!cents) return Promise.reject(new Error('Please give an amount, e.g. 5 or -5.'));
+      if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
+      if (!window.confirm((cents > 0 ? 'Add ' : 'Take off ') + aud(Math.abs(cents)) + (cents > 0 ? ' to ' : ' from ') + c.purchase_ref + '?')) return null;
+      return post(c, 'adjust', { amountCents: cents, note: f.note.value.trim() }).then(function (r) { after(c); return 'Done. New balance ' + aud(r.balanceCents) + '.'; });
+    }));
+    if (j.refundable && (!printed || posted)) box.appendChild(actForm('Refund to the buyer', 'Cancels the card and refunds its whole balance (' + aud(c.balance_cents) + ') to the card the buyer paid with. Only within 180 days of purchase.' + (posted ? ' A posted card\u2019s greeting card isn\u2019t refunded.' : ''), [noteField()], 'Refund ' + aud(c.balance_cents), 'danger', function (f) {
+      if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
+      if (!window.confirm('Cancel ' + c.purchase_ref + ' and refund ' + aud(c.balance_cents) + ' to ' + (c.purchaser_name || 'the buyer') + '’s card? This can’t be undone.')) return null;
+      return post(c, 'refund', { note: f.note.value.trim() }).then(function (r) { after(c); return 'Refunded ' + aud(r.refundCents) + ' (Stripe: ' + r.refundStatus + '). The card is cancelled.'; });
+    }));
+    box.appendChild(actForm('Cancel the card (no refund)', 'The balance goes to zero and the code stops working. Nothing is paid back. For fraud, or after a refund made by hand.', [noteField()], 'Cancel the card', 'danger', function (f) {
+      if (!f.note.value.trim()) return Promise.reject(new Error('Please write a note saying why.'));
+      if (!window.confirm('Cancel ' + c.purchase_ref + ' with no refund? ' + aud(c.balance_cents) + ' will be lost. This can’t be undone.')) return null;
+      return post(c, 'void', { note: f.note.value.trim() }).then(function () { after(c); return 'Cancelled.'; });
+    }));
+    return box;
+  }
+
+  /* ---------- tabs ---------- */
+  function showTab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (a) { a.setAttribute('aria-selected', String(a.dataset.tab === name)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pane]'), function (p) { p.hidden = p.dataset.pane !== name; });
+    try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (a) {
+    a.addEventListener('click', function (ev) { ev.preventDefault(); showTab(a.dataset.tab); });
+  });
+
+  /* ---------- printed cards: batches (from the list reply's stock) ---------- */
+  var lastSerial = { production: 0, sandbox: 0 }, suggested = null, batchEnv = {};
+  function renderStock(stock) {
+    lastSerial = { production: 0, sandbox: 0 }; batchEnv = {};
+    var unsoldReal = 0, body = $('[data-batches]'), sel = $('[data-discard-batch]');
+    stock.forEach(function (s) {
+      var last = parseInt(s.last, 10) || 0;
+      if (last > (lastSerial[s.env] || 0)) lastSerial[s.env] = last;
+      if (s.env === 'production') unsoldReal += Number(s.inactive) || 0;
+      batchEnv[s.batch] = s.env;
+    });
+    $('[data-tab-count]').textContent = unsoldReal ? unsoldReal + ' unsold' : '';
+    var line = $('[data-stock-line]');
+    if (stock.length) {
+      line.replaceChildren('Printed cards: ' + stock.map(function (s) {
+        return s.batch + (s.env === 'sandbox' ? ' (test)' : '') + ', ' + (Number(s.inactive) || 0) + ' unsold';
+      }).join('; ') + '. ', (function () { var a = el('a', { href: '#printed', text: 'Batches and Make a batch' }); a.addEventListener('click', function (ev) { ev.preventDefault(); showTab('printed'); }); return a; })());
+      line.hidden = false;
+    } else line.hidden = true;
+    if (!stock.length) body.replaceChildren(el('tr', {}, [el('td', { colspan: 7, class: 'empty', text: 'No batches yet. Make the first one below.' })]));
+    else body.replaceChildren.apply(body, stock.map(function (s) {
+      var inactive = Number(s.inactive) || 0, activated = Number(s.activated) || 0, discarded = Number(s.discarded) || 0;
+      var list = null;
+      if (inactive) {
+        list = el('button', { type: 'button', class: 'ghost', style: 'padding:4px 12px;font-size:13px', text: 'List unsold' });
+        list.addEventListener('click', function () {
+          var f = $('[data-search]'); f.q.value = ''; f.status.value = 'inactive'; f.env.value = s.env; showTab('cards'); search();
+        });
+      }
+      return el('tr', {}, [
+        el('td', {}, [el('b', { class: 'mono', text: s.batch }), s.env === 'sandbox' ? el('span', { class: 'small', text: ' (test)' }) : null]),
+        el('td', { class: 'num', text: String(inactive + activated + discarded) }),
+        el('td', { class: 'serial', text: noLabel(s.first) + ' to ' + noLabel(s.last) }),
+        el('td', { class: 'num', text: String(inactive) }),
+        el('td', { class: 'num', text: String(activated) }),
+        el('td', { class: 'num' + (discarded ? ' warn' : ''), text: String(discarded) }),
+        el('td', {}, [list])
+      ]);
+    }));
+    var keep = sel.value;
+    sel.replaceChildren.apply(sel, [el('option', { value: '', text: 'Choose a batch' })].concat(stock.filter(function (s) { return Number(s.inactive) > 0; }).map(function (s) {
+      return el('option', { value: s.batch, text: s.batch + (s.env === 'sandbox' ? ' (test)' : '') + ', ' + s.inactive + ' unsold' });
+    })));
+    if (keep && sel.querySelector('option[value="' + keep.replace(/"/g, '') + '"]')) sel.value = keep;
+    makeHint(true);
+  }
+
+  /* ---------- make a batch ---------- */
+  var mk = $('[data-make]');
+  function mkEnv() { return mk.querySelector('input[name=env]:checked').value; }
+  function makeHint(fill) {
+    var envName = mkEnv(), next = (lastSerial[envName] || 0) + 1;
+    // Suggest the next free serial, unless Blair has typed his own.
+    if (fill || mk.from.value === '' || Number(mk.from.value) === suggested) { mk.from.value = String(next); suggested = next; }
+    mk.batch.placeholder = envName === 'sandbox' ? 'TEST-PRINT-1' : 'CPC-2026-12';
+    var from = Number(mk.from.value), to = Number(mk.to.value), n = to - from + 1;
+    var bits = ['Next free serial for ' + (envName === 'sandbox' ? 'test' : 'real') + ' cards: ' + noLabel(next) + '.'];
+    if (from && to && n > 0) bits.unshift(n + ' card' + (n === 1 ? '' : 's') + ', ' + noLabel(from) + ' to ' + noLabel(to) + '.');
+    $('[data-make-hint]').textContent = bits.join(' ');
+  }
+  Array.prototype.forEach.call(mk.querySelectorAll('input[name=env]'), function (r) { r.addEventListener('change', function () { makeHint(true); }); });
+  ['from', 'to'].forEach(function (k) { mk[k].addEventListener('input', function () { makeHint(false); }); });
+  ['batch', 'confirm'].forEach(function (k) { mk[k].addEventListener('input', function () { var p = mk[k].selectionStart; mk[k].value = mk[k].value.toUpperCase(); try { mk[k].setSelectionRange(p, p); } catch (e) {} }); });
+
+  function say(box, text, ok) { box.className = 'msg ' + (ok ? 'ok' : 'err'); box.textContent = text; box.hidden = false; }
+  mk.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('[data-make-msg]'), btn = $('[data-make-btn]');
+    msg.hidden = true;
+    var envName = mkEnv(), batch = mk.batch.value.trim().toUpperCase(), confirmName = mk.confirm.value.trim().toUpperCase();
+    var from = Number(mk.from.value), to = Number(mk.to.value), n = to - from + 1, real = envName === 'production';
+    if (!/^[A-Z0-9][A-Z0-9-]{2,23}$/.test(batch)) return say(msg, 'Please give the batch a name of 3 to 24 letters, numbers or dashes, e.g. ' + (real ? 'CPC-2026-12' : 'TEST-PRINT-1') + '.');
+    if (real && batch.indexOf('TEST') === 0) return say(msg, 'Only test batches can start with TEST. Choose Test cards, or give the real batch another name.');
+    if (!real && batch.indexOf('TEST') !== 0) return say(msg, 'Test batch names start with TEST-, e.g. TEST-PRINT-1.');
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > 999999 || to < from) return say(msg, 'Please give the first and last serial numbers (1 to 999999), the last no smaller than the first.');
+    if (n > 1000) return say(msg, 'At most 1,000 cards in one batch.');
+    if (confirmName !== batch) return say(msg, 'Please type the batch name again to confirm.');
+    if (!window.confirm('Make ' + n + ' ' + (real ? 'real' : 'test') + ' card' + (n === 1 ? '' : 's') + ', ' + noLabel(from) + ' to ' + noLabel(to) + '? The codes download once and can\'t be shown again.')) return;
+    btn.disabled = true; btn.textContent = 'Making the cards… (a few seconds)';
+    fetch(API + '/batch', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ env: envName, batch: batch, from: from, to: to, confirm: confirmName }) })
+      .then(function (r) {
+        var type = r.headers.get('Content-Type') || '';
+        if (r.ok && type.indexOf('json') < 0) {
+          var made = r.headers.get('X-Poof-Cards') || String(n);
+          var cd = r.headers.get('Content-Disposition') || '', name = (cd.match(/filename="([^"]+)"/) || [])[1] || ('Poof-Loot-codes-' + batch + '.xlsx');
+          return r.blob().then(function (blob) {
+            // The only copy of the codes: straight to a download, never kept, logged or shown on the page.
+            var url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = name; a.style.display = 'none';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+            blob = null;
+            return { made: made, name: name };
+          });
+        }
+        return r.text().then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) {}
+          if (r.status === 403) throw new Error('Not allowed. Sign in through Cloudflare Access with the admin email, then reload.');
+          throw new Error((j && (j.error || j.message)) || ('Unexpected reply (' + r.status + '). If you were signed out, reload the page.'));
+        });
+      })
+      .then(function (done) {
+        msg.hidden = true;
+        var box = el('div', { class: 'done-box', role: 'status' }, [el('b', { text: done.made + ' cards made. ' }),
+          'The file ' + done.name + ' is in your Downloads folder: move it into Gift Cards > print > Creative Plastic Cards, and delete it once the printer confirms they have it. This was the only copy of the codes.']);
+        var old = mk.parentNode.querySelector('.done-box'); if (old) old.remove();
+        mk.parentNode.appendChild(box);
+        mk.batch.value = ''; mk.confirm.value = ''; mk.to.value = ''; suggested = null; mk.from.value = '';
+        return search();
+      })
+      .catch(function (e) { say(msg, e.message); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Make the batch and download'; });
+  });
+
+  /* ---------- cancel a batch's unsold cards ---------- */
+  $('[data-discard]').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = ev.currentTarget, msg = $('[data-discard-msg]'), btn = f.querySelector('button');
+    var batch = f.batch.value, confirmName = f.confirm.value.trim().toUpperCase(), note = f.note.value.trim();
+    msg.hidden = true;
+    if (!batch) return say(msg, 'Please choose the batch.');
+    if (confirmName !== batch) return say(msg, 'Please type the batch name again to confirm.');
+    if (!note) return say(msg, 'Please write a note saying why.');
+    if (!window.confirm('Cancel every unsold card in ' + batch + '? They will never work. Sold cards are not affected.')) return;
+    btn.disabled = true;
+    api(API + '/batch/discard', { method: 'POST', body: JSON.stringify({ env: batch.indexOf('TEST') === 0 ? 'sandbox' : 'production', batch: batch, confirm: confirmName, note: note }) })
+      .then(function (r) { f.confirm.value = ''; f.note.value = ''; say(msg, 'Cancelled ' + r.discarded + ' unsold card' + (r.discarded === 1 ? '' : 's') + ' in ' + r.batch + '.', true); return search(); })
+      .catch(function (e) { say(msg, e.message); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- order refund ---------- */
+  $('[data-order-refund]').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = ev.currentTarget, msg = $('[data-order-msg]'), btn = f.querySelector('button');
+    var ref = f.ref.value.trim().toUpperCase(), note = f.note.value.trim();
+    function say(t, ok) { msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.textContent = t; msg.hidden = false; }
+    if (!/^(PB|TEST)-[A-Z0-9]{6}$/.test(ref)) { say('Order numbers look like PB-XXXXXX (or TEST-XXXXXX).'); return; }
+    if (!note) { say('Please write a note saying why.'); return; }
+    if (!window.confirm('Refund the whole of order ' + ref + '? This can’t be undone.')) return;
+    btn.disabled = true;
+    api('/v1/admin/orders/' + encodeURIComponent(ref) + '/refund', { method: 'POST', body: JSON.stringify({ note: note }) }).then(function (r) {
+      say('Refunded: ' + aud(r.giftCents) + ' back on Poof Loot, ' + aud(r.cardCents || 0) + ' to the payment card (Stripe: ' + r.refundStatus + ').' + (r.warnings && r.warnings.length ? ' ' + r.warnings.join(' ') : ''), !(r.warnings && r.warnings.length));
+      search();
+    }).catch(function (e) { say(e.message); }).then(function () { btn.disabled = false; });
+  });
+
+
+  /* ---------- To post: posted Poof Loot (CoWork, 2 Dec 2026; Worker 2026-12-02.3, db/070) ----------
+     GET  /v1/admin/giftcards/topost            open (to post, packed; oldest first), done (last 30), greetings
+     POST /v1/admin/giftcards/gc_…/pack         { serial }   → writeOnCard { bookBucks, dropDeadDate }, message
+     POST /v1/admin/giftcards/gc_…/posted       { tracking } → buyer emailed the first time; again = correct the number
+     POST /v1/admin/giftcards/gc_…/cancel       { note }     → before packing only: everything refunded
+     POST /v1/admin/giftcards/greetings/sync                 → result, greetings
+     The message is printed from its own window (Print message) onto an Avery L7166 label (since 2 Dec 2026, greeting
+     cards v2: the label sits upright in a framed window inside the card; see printMessage below). */
+  var POST_STATUS = { 'to post': ['to post', 'b-pending'], packed: ['packed', 'b-expired'], posted: ['posted', 'b-active'], cancelled: ['cancelled', 'b-void'] };
+  var packedNow = {};   // id → the pack reply, so the "Write on the card" box survives a reload of the list
+  function postBadge(s) { var b = POST_STATUS[s] || [s || '', '']; return badge(b[0], b[1]); }
+  function money(c) { c = Number(c) || 0; return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); }
+  function writtenDate(iso) {   // the Drop Dead Date as written on the card: dd/mm/yyyy, Melbourne
+    if (!iso) return '';
+    try { return new Intl.DateTimeFormat('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Australia/Melbourne' }).format(new Date(iso)); }
+    catch (e) { return ''; }
+  }
+  function addressLines(o) {
+    return [o.ship_name, o.ship_line1, o.ship_line2, [o.ship_city, o.ship_state, o.ship_postcode].filter(Boolean).join(' ')].filter(Boolean);
+  }
+  function kindText(o) { return o.post_kind === 'greeting' ? 'Greeting card: ' + (o.occasion || o.greeting_sku || '') : 'Gift card only (to the buyer)'; }
+
+  /* A print window built with the DOM (never by pasting the customer's words into HTML). */
+  function printWindow(title, pageCss, build) {
+    var w = window.open('', '_blank');
+    if (!w) { window.alert('Your browser blocked the print window. Allow pop-ups for poofbooks.com and try again.'); return; }
+    var d = w.document;
+    d.open(); d.write('<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title></title></head><body></body></html>'); d.close();
+    d.title = title;
+    // Its own font rules with full addresses: a blank print window can't resolve the site's /assets/… paths reliably.
+    var o = location.origin, ff = d.createElement('style');
+    ff.textContent = ['Literata|literata-latin', 'DM Sans|dm-sans-latin'].map(function (x) { var p = x.split('|');
+      return "@font-face { font-family: '" + p[0] + "'; font-style: normal; font-weight: 100 1000; font-display: block; src: url('" + o + '/assets/fonts/' + p[1] + ".woff2') format('woff2'); }"; }).join(' ');
+    d.head.appendChild(ff);
+    var st = d.createElement('style'); st.textContent = pageCss; d.head.appendChild(st);
+    var help = d.createElement('div'); help.className = 'help'; d.body.appendChild(help);
+    var sheet = d.createElement('div'); sheet.className = 'sheet'; d.body.appendChild(sheet);
+    build(d, sheet, help);
+    var go = function () { try { w.focus(); w.print(); } catch (e) {} };
+    // Load the fonts before measuring and printing: Literata for the message, DM Sans for the envelope.
+    var f = d.fonts, wait = f && f.load ? Promise.all(['400 16px "Literata"', '600 16px "Literata"', '400 16px "DM Sans"', '700 16px "DM Sans"'].map(function (x) { return f.load(x).catch(function () {}); })) : Promise.resolve();
+    Promise.race([wait, new Promise(function (r) { setTimeout(r, 4000); })]).then(function () { if (w.fit) w.fit(); setTimeout(go, 150); });
+  }
+  var SCREEN_CSS = '@media screen { body { margin: 0; background: #E9E4F5; font-family: "DM Sans", system-ui, sans-serif; color: #18122B; } ' +
+    '.help { max-width: 820px; margin: 18px auto 12px; font-size: 14px; line-height: 1.5; } .help b { color: #C2185B; } ' +
+    '.help button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 8px 16px; background: #C2185B; color: #fff; cursor: pointer; margin-top: 6px; } ' +
+    '.sheet { margin: 0 auto 30px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.25); outline: 1px dashed #B9A3FF; } } ' +
+    '@media print { .help { display: none; } body { margin: 0; } .sheet { outline: 0; box-shadow: none; } } ';
+  function helpText(d, help, lines) {
+    lines.forEach(function (t) { var p = d.createElement('p'); p.style.margin = '0 0 6px'; p.innerHTML = t; help.appendChild(p); });   // fixed text only
+    var b = d.createElement('button'); b.type = 'button'; b.textContent = 'Print'; b.addEventListener('click', function () { d.defaultView.print(); }); help.appendChild(b);
+  }
+  /* Print message onto an Avery L7166 label (CoWork, 2 Dec 2026). A4 sheet, 2 across x 3 down, each label 99.1 x 93.1 mm;
+     sheet layout as Avery's two-across family: 4.67 mm side margin, 101.6 mm across, 8.85 mm top margin, 93.1 mm down.
+     The label goes on the card UPRIGHT (93.1 wide x 99.1 tall) in the framed window, so the message is turned 90 degrees on
+     the sheet. Inside the label: 7 mm top/bottom, 6.5 mm sides; Literata "Dear …," 5.2 mm, message 4.1 mm at 1.5, sign-off
+     4.4 mm; shrinks to 80% if needed. Choose which label (1–6) so a part-used sheet isn't wasted; the next one is suggested.
+     Nudge across/down (mm) corrects a printer that prints a little off; "Print the outlines" is for a test on plain paper. */
+  var L7166 = { side: 4.67, top: 8.85, across: 101.6, down: 93.1, w: 99.1, h: 93.1 };
+  var nextLabel = 1, nudge = { x: 0, y: 0 };   // remembered while this page is open (nothing is stored on the device)
+  function printMessage(o, pos) {
+    pos = Math.min(6, Math.max(1, Number(pos) || nextLabel));
+    var css = '@page { size: 210mm 297mm; margin: 0; } ' + SCREEN_CSS +
+      '.sheet { position: relative; width: 210mm; height: 297mm; overflow: hidden; } ' +
+      '.slot { position: absolute; width: ' + L7166.w + 'mm; height: ' + L7166.h + 'mm; box-sizing: border-box; border-radius: 1.5mm; } ' +
+      '.slot.out { border: .25mm dashed #B9A3FF; } .slot.out.on { border: .4mm solid #FF5FA2; } ' +
+      '@media print { .slot.out { border: 0; } .outlines .slot.out { border: .2mm solid #999; } } ' +
+      '.slot .num { position: absolute; left: 2mm; top: 1.5mm; font: 600 3mm "DM Sans", sans-serif; color: #B9A3FF; } @media print { .slot .num { display: none; } } ' +
+      // the turned message box: 93.1 wide x 99.1 tall, centred in the slot and rotated a quarter turn clockwise
+      '.turn { position: absolute; left: ' + ((L7166.w - 93.1) / 2) + 'mm; top: ' + ((L7166.h - 99.1) / 2) + 'mm; width: 93.1mm; height: 99.1mm; transform: rotate(90deg); transform-origin: 50% 50%; } ' +
+      '.area { position: absolute; left: 6.5mm; right: 6.5mm; top: 7mm; bottom: 7mm; overflow: hidden; font-family: "Literata", Georgia, serif; color: #18122B; } ' +
+      '.area p { margin: 0; overflow-wrap: anywhere; } ' +
+      '.dear { font-size: 5.2mm; line-height: 1.3; font-weight: 600; margin-bottom: 3.6mm !important; } ' +
+      '.msg { font-size: 4.1mm; line-height: 1.5; white-space: pre-wrap; } ' +
+      '.from { font-size: 4.4mm; line-height: 1.4; font-weight: 600; margin-top: 4.1mm !important; } ' +
+      '@media screen { .area { outline: 1px dotted #FF5FA2; } } ' +
+      '.ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0; } .ctl label { display: inline-flex; gap: 6px; align-items: center; } ' +
+      '.ctl select, .ctl input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid #B9A3FF; border-radius: 8px; width: 5.5em; }';
+    printWindow('Message ' + (o.purchase_ref || '') + ' (label ' + pos + ')', css, function (d, sheet, help) {
+      helpText(d, help, [
+        '<b>Print message</b> onto an <b>Avery L7166</b> sheet (six labels). Print at <b>Actual size (100%)</b>, A4, no scaling. The label goes on the card <b>upright</b>, so the words run sideways on the sheet.',
+        'First time? Tick <i>Print the outlines</i>, print on plain paper and hold it against a label sheet up to the light. If it’s a little off, nudge it (mm) and test again; tell CoWork the numbers to make them the default.'
+      ]);
+      var ctl = d.createElement('div'); ctl.className = 'ctl';
+      var selL = d.createElement('label'); selL.textContent = 'Label ';
+      var sel = d.createElement('select'); for (var i = 1; i <= 6; i++) { var op = d.createElement('option'); op.value = i; op.textContent = i + (i % 2 ? ' (left)' : ' (right)'); sel.appendChild(op); }
+      sel.value = String(pos); selL.appendChild(sel); ctl.appendChild(selL);
+      function num(label, key) {
+        var l = d.createElement('label'); l.textContent = label + ' ';
+        var n = d.createElement('input'); n.type = 'number'; n.step = '0.5'; n.min = '-5'; n.max = '5'; n.value = String(nudge[key]);
+        n.addEventListener('input', function () { nudge[key] = Math.max(-5, Math.min(5, Number(n.value) || 0)); place(); });
+        l.appendChild(n); l.appendChild(d.createTextNode(' mm')); ctl.appendChild(l);
+      }
+      num('Nudge across', 'x'); num('Nudge down', 'y');
+      var outL = d.createElement('label'); var out = d.createElement('input'); out.type = 'checkbox';
+      out.addEventListener('change', function () { sheet.classList.toggle('outlines', out.checked); });
+      outL.appendChild(out); outL.appendChild(d.createTextNode(' Print the outlines (test on plain paper)')); ctl.appendChild(outL);
+      help.insertBefore(ctl, help.lastChild);
+      // the six label outlines (screen guide; printed only for a test), and the message in the chosen one
+      var slots = [];
+      for (var k = 1; k <= 6; k++) {
+        var s = d.createElement('div'); s.className = 'slot out'; var nm = d.createElement('span'); nm.className = 'num'; nm.textContent = k; s.appendChild(nm);
+        sheet.appendChild(s); slots.push(s);
+      }
+      var holder = d.createElement('div'); holder.className = 'slot'; sheet.appendChild(holder);
+      var turn = d.createElement('div'); turn.className = 'turn'; holder.appendChild(turn);
+      var area = d.createElement('div'); area.className = 'area'; turn.appendChild(area);
+      var p1 = d.createElement('p'); p1.className = 'dear'; p1.textContent = o.dear || ('Dear ' + (o.recipient_name || '') + ','); area.appendChild(p1);
+      if (o.message) { var p2 = d.createElement('p'); p2.className = 'msg'; p2.textContent = String(o.message).replace(/\s+$/, ''); area.appendChild(p2); }
+      if (o.sign_off) { var p3 = d.createElement('p'); p3.className = 'from'; p3.textContent = o.sign_off; area.appendChild(p3); }
+      function at(n) { var c = (n - 1) % 2, r = Math.floor((n - 1) / 2); return { x: L7166.side + c * L7166.across + nudge.x, y: L7166.top + r * L7166.down + nudge.y }; }
+      function place() {
+        var n = Number(sel.value);
+        slots.forEach(function (s, i) { var p = at(i + 1); s.style.left = p.x + 'mm'; s.style.top = p.y + 'mm'; s.classList.toggle('on', i + 1 === n); });
+        var p = at(n); holder.style.left = p.x + 'mm'; holder.style.top = p.y + 'mm';
+        d.title = 'Message ' + (o.purchase_ref || '') + ' (label ' + n + ')';
+        nextLabel = n % 6 + 1;   // suggest the next label for the next order
+      }
+      sel.addEventListener('change', place); place();
+      // Too long for the label (many line breaks, say)? Shrink a little, down to 80%, rather than cut words off.
+      d.defaultView.fit = function () {
+        var sc = 1;
+        while (area.scrollHeight > area.clientHeight + 1 && sc > 0.8) {
+          sc -= 0.025;
+          p1.style.fontSize = (5.2 * sc) + 'mm';
+          area.querySelectorAll('.msg').forEach(function (e) { e.style.fontSize = (4.1 * sc) + 'mm'; });
+          area.querySelectorAll('.from').forEach(function (e) { e.style.fontSize = (4.4 * sc) + 'mm'; });
+        }
+        if (area.scrollHeight > area.clientHeight + 1) {
+          var warn = d.createElement('p'); warn.style.cssText = 'margin:6px 0 0;color:#C62828;font-weight:700';
+          warn.textContent = 'This message is still too long for the label at 80%. The end will be cut off: check with the buyer before printing.';
+          help.insertBefore(warn, help.lastChild);
+        }
+      };
+    });
+  }
+  function printLabel(o) {   // a C6 envelope (162 x 114 mm), address in the lower right
+    var css = '@page { size: 162mm 114mm; margin: 0; } ' + SCREEN_CSS +
+      '.sheet { position: relative; width: 162mm; height: 114mm; overflow: hidden; } ' +
+      '.addr { position: absolute; left: 66mm; top: 54mm; width: 88mm; font-family: "DM Sans", Arial, sans-serif; color: #000; font-size: 5mm; line-height: 1.35; } ' +
+      '.addr p { margin: 0; } .addr .name { font-weight: 700; } .addr .last { text-transform: uppercase; letter-spacing: .02em; }';
+    printWindow('Envelope ' + (o.purchase_ref || ''), css, function (d, sheet, help) {
+      helpText(d, help, ['<b>Envelope</b>: a C6 envelope, printed at <b>Actual size (100%)</b>. Or copy the address by hand.']);
+      var a = d.createElement('div'); a.className = 'addr'; sheet.appendChild(a);
+      var lines = addressLines(o);
+      lines.forEach(function (t, i) { var p = d.createElement('p'); p.textContent = t; if (i === 0) p.className = 'name'; if (i === lines.length - 1) p.className = 'last'; a.appendChild(p); });
+    });
+  }
+
+  function writeOnPacked(o, r) {
+    var label = noLabel(o.serial || (r && r.serial));
+    var bb = r && r.writeOnCard ? r.writeOnCard.bookBucks : String((Number(o.initial_cents) || 0) / 100);
+    var dd = r && r.writeOnCard ? r.writeOnCard.dropDeadDate : writtenDate(o.expires_at);
+    return el('div', { class: 'write-on', role: 'status' }, [
+      el('p', { class: 'lead', text: 'Packed with ' + label + (o.env !== 'production' ? ' (test card)' : '') + '. Write on the card:' }),
+      el('p', { class: 'big' }, [el('span', { text: 'Book Bucks $' + bb }), el('span', { text: 'Drop Dead Date ' + dd })])
+    ]);
+  }
+  function step(n, title, kids, done) {
+    return el('div', { class: 'pstep' + (done ? ' done' : '') }, [el('span', { class: 'pn', text: done ? '✓' : String(n) }), el('div', {}, [el('b', { text: title })].concat(kids))]);
+  }
+  function inlineForm(fields, btnText, btnClass, run) {
+    var msg = el('p', { class: 'msg', hidden: '' });
+    var btn = el('button', { type: 'submit', class: btnClass || '', text: btnText });
+    var f = el('form', { class: 'row', autocomplete: 'off' }, fields.concat([btn]));
+    var wrap = el('div', {}, [f, msg]);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); msg.hidden = true;
+      var p = run(f); if (!p) return;
+      btn.disabled = true;
+      p.then(function (t) { if (t) { msg.className = 'msg ok'; msg.textContent = t; msg.hidden = false; } })
+       .catch(function (e) { msg.className = 'msg err'; msg.textContent = e.message; msg.hidden = false; btn.disabled = false; });
+    });
+    return wrap;
+  }
+  function orderCard(o) {
+    var greet = o.post_kind === 'greeting', st = o.post_status;
+    var head = el('div', { class: 'po-head' }, [
+      el('div', {}, [
+        el('h3', { class: 'po-title' }, [el('span', { class: 'mono', text: o.purchase_ref || '' }), ' ', modeBadge(o.env), ' ', postBadge(st)]),
+        el('p', { class: 'small', text: kindText(o) + ' · paid ' + when(o.issued_at || o.created_at) })
+      ]),
+      el('div', { class: 'po-money' }, [el('b', { text: bucks(o.initial_cents) }), o.greeting_cents ? el('div', { class: 'small', text: '+ ' + money(o.greeting_cents) + ' greeting card' }) : null])
+    ]);
+    var addr = el('div', { class: 'po-addr' }, [el('p', { class: 'lab', text: 'Post to' })].concat(addressLines(o).map(function (t, i) { return el('p', { class: i === 0 ? 'nm' : '', text: t }); }))
+      .concat([el('p', { class: 'small', style: 'margin-top:8px', text: 'Bought by ' + (o.purchaser_name || '') + (o.purchaser_email ? ' <' + o.purchaser_email + '>' : '') })]));
+    var inside = greet ? el('div', { class: 'po-inside' }, [el('p', { class: 'dear', text: o.dear || '' }), o.message ? el('p', { class: 'msg', text: o.message }) : el('p', { class: 'small', text: '(no message)' }),
+      o.sign_off ? el('p', { class: 'from', text: o.sign_off }) : null]) : null;
+
+    // 1. Print
+    var pm = el('button', { type: 'button', class: 'ghost', text: 'Print message on a label' }); pm.addEventListener('click', function () { printMessage(o); });
+    var pl = el('button', { type: 'button', class: 'ghost', text: 'Envelope' }); pl.addEventListener('click', function () { printLabel(o); });
+    var s1 = step(1, greet ? 'Print the message on an L7166 label and stick it in the frame' : 'Address the envelope',
+      [greet ? el('span', { class: 'small', text: 'Choose which of the six labels in the print window (the next one is suggested).' }) : null, el('div', { class: 'row' }, greet ? [pm, pl] : [pl])]);
+    // 2. Pack (enter the blank's serial: activates it)
+    var s2;
+    if (st === 'to post') {
+      s2 = step(2, 'Pick a blank card and enter its serial', [el('span', { class: 'small', text: 'The number top right on the back. It activates the card for ' + bucks(o.initial_cents) + ', expiring 3 years from today.' }),
+        inlineForm([el('input', { type: 'text', name: 'serial', placeholder: 'No. 000123', size: '12', inputmode: 'numeric', spellcheck: 'false' })], 'Pack', '', function (f) {
+          var v = f.serial.value.trim();
+          if (!/^(no\.?\s*)?\d{1,6}$/i.test(v)) return Promise.reject(new Error('Please type the serial on the back of the card, e.g. 000123.'));
+          if (!window.confirm('Activate ' + noLabel(v.replace(/\D/g, '')) + ' for ' + bucks(o.initial_cents) + ' and pack it for ' + (o.ship_name || 'this order') + '?')) return null;
+          return api(API + '/' + encodeURIComponent(o.id) + '/pack', { method: 'POST', body: JSON.stringify({ serial: v }) })
+            .then(function (r) { packedNow[o.id] = r; loadToPost(); return ''; });
+        })]);
+    } else s2 = step(2, 'Packed', [writeOnPacked(o, packedNow[o.id])], true);
+    // 3. Posted (tracking number)
+    var s3 = step(3, 'Post it, then enter the tracking number', st === 'to post'
+      ? [el('span', { class: 'small', text: 'After packing.' })]
+      : [el('span', { class: 'small', text: 'From the Australia Post label. The buyer gets "Your Poof Loot is on its way" with the tracking link.' }),
+         inlineForm([el('input', { type: 'text', name: 'tracking', placeholder: 'Tracking number', size: '24', spellcheck: 'false', autocapitalize: 'characters' })], 'Posted', '', function (f) {
+           var t = f.tracking.value.toUpperCase().replace(/\s+/g, '');
+           if (!/^[A-Z0-9]{8,40}$/.test(t)) return Promise.reject(new Error('Please type the Australia Post tracking number (letters and numbers).'));
+           return api(API + '/' + encodeURIComponent(o.id) + '/posted', { method: 'POST', body: JSON.stringify({ tracking: t }) })
+             .then(function (r) { delete packedNow[o.id]; loadToPost(); window.alert(r.message || 'Posted.'); return ''; });
+         })]);
+    var kids = [head, el('div', { class: 'po-body' + (inside ? '' : ' one') }, [addr, inside]), el('div', { class: 'po-steps' }, [s1, s2, s3])];
+    // Cancel: only before packing (refunds everything). After packing: Refund on the Gift Cards Management tab (card value only).
+    if (st === 'to post') {
+      kids.push(el('details', { class: 'quiet' }, [el('summary', { text: 'Cancel this order (refunds everything)' }),
+        el('div', { class: 'act', style: 'margin-top:8px' }, [el('span', { class: 'small', text: 'Before packing only. Refunds ' + money((Number(o.initial_cents) || 0) + (Number(o.greeting_cents) || 0)) + ' (card value' + (o.greeting_cents ? ' and greeting card' : '') + ') to the buyer’s card. No blank is used.' }),
+          inlineForm([el('input', { type: 'text', name: 'note', placeholder: 'Why (kept with the order)', maxlength: '500', style: 'flex:1;min-width:220px' })], 'Cancel and refund', 'danger', function (f) {
+            var n = f.note.value.trim();
+            if (!n) return Promise.reject(new Error('Please write a note saying why.'));
+            if (!window.confirm('Cancel ' + o.purchase_ref + ' and refund everything to ' + (o.purchaser_name || 'the buyer') + '? This can’t be undone.')) return null;
+            return api(API + '/' + encodeURIComponent(o.id) + '/cancel', { method: 'POST', body: JSON.stringify({ note: n }) })
+              .then(function (r) { loadToPost(); search(); window.alert(r.message || 'Cancelled.'); return ''; });
+          })])]));
+    } else kids.push(el('p', { class: 'small', style: 'margin-top:10px', text: 'Packed, so it can no longer be cancelled here. To give money back, open it on the Gift Cards Management tab and use Refund (the unspent card value only; the greeting card is kept).' }));
+    return el('article', { class: 'post-order' }, kids);
+  }
+  function renderGreetStock(list) {
+    var body = $('[data-greet-rows]');
+    if (!list.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 6, class: 'empty', text: 'No greeting cards copied from Inventory yet. Press Refresh from Inventory.' })])); return; }
+    var latest = '';
+    body.replaceChildren.apply(body, list.map(function (g) {
+      if (g.synced_at && g.synced_at > latest) latest = g.synced_at;
+      var stock = Number(g.stock) || 0, waiting = Number(g.waiting) || 0, offered = Number(g.active) === 1 && stock - waiting > 0;
+      return el('tr', {}, [
+        el('td', {}, [g.occasion || '', Number(g.active) === 1 ? null : el('div', { class: 'small', text: 'inactive in Inventory' })]),
+        el('td', { class: 'mono small', text: g.sku || '' }),
+        el('td', { class: 'num', text: money(g.price_cents ?? g.priceCents) }),
+        el('td', { class: 'num' + (stock <= 0 ? ' warn' : ''), text: String(stock) }),
+        el('td', { class: 'num', text: String(waiting) }),
+        el('td', {}, [offered ? badge('yes', 'b-active') : badge('no', 'b-expired')])
+      ]);
+    }));
+    $('[data-greet-synced]').textContent = latest ? 'Last copied from Inventory ' + when(latest) + '.' : '';
+  }
+  function renderDone(done) {
+    var body = $('[data-post-done]');
+    if (!done.length) { body.replaceChildren(el('tr', {}, [el('td', { colspan: 6, class: 'empty', text: 'Nothing posted yet.' })])); return; }
+    body.replaceChildren.apply(body, done.map(function (o) {
+      var trk = null;
+      if (o.post_status === 'posted' && o.tracking) {
+        var fix = el('button', { type: 'button', class: 'ghost', style: 'padding:2px 10px;font-size:12px;margin-left:6px', text: 'Fix' });
+        fix.addEventListener('click', function () {
+          var t = window.prompt('Correct tracking number for ' + o.purchase_ref + ' (the buyer isn’t emailed again):', o.tracking);
+          if (t == null) return;
+          t = t.toUpperCase().replace(/\s+/g, '');
+          if (!/^[A-Z0-9]{8,40}$/.test(t)) { window.alert('That doesn’t look like a tracking number (letters and numbers).'); return; }
+          api(API + '/' + encodeURIComponent(o.id) + '/posted', { method: 'POST', body: JSON.stringify({ tracking: t }) })
+            .then(function (r) { window.alert(r.message || 'Corrected.'); loadToPost(); }).catch(function (e) { window.alert(e.message); });
+        });
+        trk = el('span', {}, [el('a', { href: o.trackingUrl || '#', target: '_blank', rel: 'noopener', class: 'mono', style: 'color:var(--lilac)', text: o.tracking }), fix]);
+      }
+      return el('tr', {}, [
+        el('td', { style: 'white-space:nowrap' }, [el('span', { class: 'mono', text: o.purchase_ref || '' }), ' ', modeBadge(o.env)]),
+        el('td', {}, [o.post_kind === 'greeting' ? (o.occasion || 'Greeting card') : 'Gift card only', el('div', { class: 'small', text: o.serial ? noLabel(o.serial) : '' })]),
+        el('td', {}, [o.ship_name || '', el('div', { class: 'small', text: [o.ship_city, o.ship_state].filter(Boolean).join(' ') })]),
+        el('td', { class: 'num', text: money(o.initial_cents) }),
+        el('td', {}, [postBadge(o.post_status), el('div', { class: 'small', text: when(o.post_status === 'posted' ? o.posted_at : (o.refund_at || o.issued_at), true) })]),
+        el('td', {}, [trk])
+      ]);
+    }));
+  }
+  function loadToPost() {
+    var box = $('[data-post-open]');
+    return api(API + '/topost').then(function (j) {
+      var open = j.open || [], waiting = open.filter(function (o) { return o.post_status === 'to post'; }).length;
+      $('[data-post-count]').textContent = waiting ? String(waiting) : '';
+      if (!open.length) box.replaceChildren(el('p', { class: 'empty', text: 'Nothing to post. Lovely.' }));
+      else box.replaceChildren.apply(box, open.map(orderCard));
+      renderGreetStock(j.greetings || []);
+      renderDone(j.done || []);
+    }).catch(function (e) {
+      box.replaceChildren(el('p', { class: 'empty' }, [el('span', { class: 'warn', text: e.message })]));
+    });
+  }
+  $('[data-post-reload]').addEventListener('click', function () { loadToPost(); });
+  $('[data-greet-sync]').addEventListener('click', function (ev) {
+    var btn = ev.currentTarget, msg = $('[data-greet-msg]');
+    btn.disabled = true; msg.hidden = true;
+    api(API + '/greetings/sync', { method: 'POST', body: '{}' }).then(function (r) {
+      // result is a short word from the Worker: 'synced 7', 'fresh', 'skipped (no Zoho key)' or 'failed: …'
+      var res = String(r.result || ''), m = res.match(/^synced (\d+)/);
+      if (m) say(msg, 'Copied ' + m[1] + ' greeting card' + (m[1] === '1' ? '' : 's') + ' from Inventory.', true);
+      else if (/^failed/.test(res)) say(msg, 'Inventory couldn\u2019t be reached: ' + res.replace(/^failed:\s*/, '') + '. The page keeps using the last copy.');
+      else say(msg, res ? 'Inventory: ' + res + '.' : 'Done.', !/^skipped/.test(res));
+      return loadToPost();
+    }).catch(function (e) { say(msg, e.message); }).then(function () { btn.disabled = false; });
+  });
+
+  $('[data-search]').addEventListener('submit', function (ev) { ev.preventDefault(); search(); });
+  // To post opens first (Blair, 2 Dec 2026); #cards and #printed open those tabs.
+  showTab(location.hash === '#printed' ? 'printed' : location.hash === '#cards' ? 'cards' : 'topost');
+  search();
+  loadToPost();
+})();
+</script>
+</body>
+</html>

@@ -163,7 +163,7 @@
     <div class="row-between">
       <div>
         <h2>To post</h2>
-        <p class="small">Paid posted Poof Loot, oldest first. For each: <b>1.</b> print the message inside the greeting card (and the envelope if you like), <b>2.</b> pick a blank card and enter its serial (that activates it: write the Book Bucks and Drop Dead Date on it), <b>3.</b> pack and post it, then enter the tracking number. The buyer is emailed the tracking link. The recipient gets nothing by email.</p>
+        <p class="small">Paid posted Poof Loot, oldest first. For each: <b>1.</b> print the message inside the greeting card (and the envelope if you like), <b>2.</b> pick a blank card and enter its serial (that activates it: write the Book Bucks and Drop Dead Date on it), <b>3.</b> pack and post it, then enter the tracking number (a Gift card only goes by regular letter: just press Posted). The buyer is emailed when it's posted, with the tracking link if there is one. The recipient gets nothing by email.</p>
       </div>
       <button type="button" class="ghost" data-post-reload>Reload</button>
     </div>
@@ -883,8 +883,16 @@
             .then(function (r) { packedNow[o.id] = r; loadToPost(); return ''; });
         })]);
     } else s2 = step(2, 'Packed', [writeOnPacked(o, packedNow[o.id])], true);
-    // 3. Posted (tracking number)
-    var s3 = step(3, 'Post it, then enter the tracking number', st === 'to post'
+    // 3. Posted. Card only goes by regular letter with no tracking (Blair, 2 Dec 21:39): one button, sends { untracked: true }.
+    var s3 = !greet ? step(3, 'Post it by regular letter (no tracking)', st === 'to post'
+      ? [el('span', { class: 'small', text: 'After packing.' })]
+      : [el('span', { class: 'small', text: 'Plain envelope, regular stamp. The buyer gets "Your Poof Loot is on its way" (no tracking link).' }),
+         inlineForm([], 'Posted', '', function () {
+           if (!window.confirm('Mark ' + (o.purchase_ref || 'this order') + ' as posted by regular letter?')) return null;
+           return api(API + '/' + encodeURIComponent(o.id) + '/posted', { method: 'POST', body: JSON.stringify({ untracked: true }) })
+             .then(function (r) { delete packedNow[o.id]; loadToPost(); window.alert(r.message || 'Posted.'); return ''; });
+         })])
+    : step(3, 'Post it, then enter the tracking number', st === 'to post'
       ? [el('span', { class: 'small', text: 'After packing.' })]
       : [el('span', { class: 'small', text: 'From the Australia Post label. The buyer gets "Your Poof Loot is on its way" with the tracking link.' }),
          inlineForm([el('input', { type: 'text', name: 'tracking', placeholder: 'Tracking number', size: '24', spellcheck: 'false', autocapitalize: 'characters' })], 'Posted', '', function (f) {
@@ -943,6 +951,7 @@
         });
         trk = el('span', {}, [el('a', { href: o.trackingUrl || '#', target: '_blank', rel: 'noopener', class: 'mono', style: 'color:var(--lilac)', text: o.tracking }), fix]);
       }
+      else if (o.post_status === 'posted') trk = el('span', { class: 'small', text: 'Regular letter' });
       return el('tr', {}, [
         el('td', { style: 'white-space:nowrap' }, [el('span', { class: 'mono', text: o.purchase_ref || '' }), ' ', modeBadge(o.env)]),
         el('td', {}, [o.post_kind === 'greeting' ? (o.occasion || 'Greeting card') : 'Gift card only', el('div', { class: 'small', text: o.serial ? noLabel(o.serial) : '' })]),

@@ -9,7 +9,7 @@
        about hourly by the Worker). Pictures are the website's own, matched by SKU: /assets/giftcard/greeting/<SKU>.webp.
        Message up to post.messageMax (300) and a From line up to post.fromMax (40), printed inside under "Dear {name},".
        Goes to anyone at an Australian address.
-     * Card only: free tracked postage, only ever to the buyer (Blair: no plastic card on its own to someone else).
+     * Card only: free postage by regular letter, no tracking (Blair, 2 Dec 21:39), only ever to the buyer (Blair: no plastic card on its own to someone else).
      * No send date for posted cards: config.post.promise is shown instead. SOLD_OUT (409) reloads the designs.
    - Privacy: nothing about the buyer, recipient, address, amount or message goes to analytics or the dataLayer. Nothing is
      stored on the device except the sale source (poof-src, same as the book checkout).
@@ -99,6 +99,7 @@
     var d = Number(String($('#loot-custom').value).trim());
     return Number.isInteger(d) && d >= 20 && d <= 300 ? d * 100 : 0;
   }
+  var LETTER = 'Posted within 2 business days by regular letter (no tracking). Allow up to a week to arrive.';
   function way() { var r = $('input[name="way"]:checked', form); return post && r && r.value === 'post' ? 'post' : 'email'; }
   function postKind() { if (way() !== 'post') return ''; var r = $('input[name="postkind"]:checked', form); return r ? r.value : ''; }
   function greeting() {
@@ -130,7 +131,9 @@
       $('[data-addr-h]').textContent = 'Where we post it';
       $('[data-addr-hint]').textContent = 'An Australian address. Theirs, or yours if you’d rather hand it over.';
     }
-    $('[data-buyer-hint]').textContent = w === 'post' ? 'For your receipt and the tracking number.' : 'For your receipt.';
+    $('[data-buyer-hint]').textContent = k === 'greeting' ? 'For your receipt and the tracking number.' : 'For your receipt.';
+    // Card only goes by regular letter (no tracking); the greeting card goes tracked (the Worker's promise).
+    var pr = $('[data-promise]'); if (pr && w === 'post') pr.textContent = k === 'card_only' ? LETTER : ((post && post.promise) || 'Posted tracked within 2 business days.');
     // Posted (Blair, 2 Dec 2026): no "From you" (it reads as if you're sending it); a plain "Your details" step just before
     // the address. Emailed cards keep "From you" in its old place. Moved only when it's in the wrong place, so typing keeps focus.
     var buyer = $('[data-buyer]'), spot = w === 'post' ? $('[data-address]') : $('[data-buyer-home]');
@@ -303,13 +306,13 @@
     if (g) {
       lines.appendChild(document.createTextNode(' + ' + dollars(g.priceCents) + ' ' + g.occasion + ' greeting card, printed and posted tracked = '));
       lines.appendChild(b(dollars(totalCents()) + ' total'));
-    } else if (k === 'card_only') lines.appendChild(document.createTextNode(' · free tracked postage'));
+    } else if (k === 'card_only') lines.appendChild(document.createTextNode(' · free postage by regular letter'));
     var city = $('#loot-city').value.trim(), st = $('#loot-state').value, where = city ? ', ' + city + (st ? ' ' + st : '') : '';
     var who, when;
     if (w === 'post') {
       who = k === 'card_only' ? 'you' + where : k === 'greeting' ? ($('#loot-aname').value.trim() || $('#loot-gname').value.trim() || 'them') + where : 'them';
       $('[data-sum-verb]').textContent = '';
-      when = (post && post.promise ? post.promise : 'Posted tracked within 2 business days.').replace(/\.$/, '');
+      when = (k === 'card_only' ? 'Posted within 2 business days by regular letter' : (post && post.promise ? post.promise : 'Posted tracked within 2 business days.')).replace(/\.$/, '');
     } else {
       var d = $('#loot-date').value;
       who = sendToMe() ? 'you' : ($('#loot-rname').value.trim() || 'them');

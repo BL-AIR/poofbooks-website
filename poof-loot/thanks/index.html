@@ -105,10 +105,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         var promise = (d.promise || 'Posted tracked within 2 business days.').replace(/^Posted tracked /, '').replace(/\.$/, '');
         var whom = d.postKind === 'greeting' ? '<b>' + esc(String(d.postTo || '').split(',')[0]) + '</b>\u2019s' : 'your';
         var how = d.postKind === 'greeting' ? ' in the ' + (d.occasion ? esc(d.occasion) + ' ' : '') + 'greeting card' : '';
-        show('<p class="lead">Thank you! ' + (d.sent ? 'We\u2019ve posted ' + whom + ' Poof Loot' + how + ', tracked. The tracking number is in your email.'
-                : 'We\u2019ll post ' + whom + ' Poof Loot' + how + ' ' + esc(promise) + ' and email you the tracking number.') + '</p>' +
+        var letter = d.postKind !== 'greeting';   // card only: regular letter, no tracking (Blair, 2 Dec 21:39)
+        show('<p class="lead">Thank you! ' + (letter ? (d.sent ? 'We\u2019ve posted your Poof Loot by regular letter. It usually arrives within a week.'
+                : 'We\u2019ll post your Poof Loot within 2 business days by regular letter, and email you when it\u2019s on its way. Allow up to a week to arrive.')
+              : (d.sent ? 'We\u2019ve posted ' + whom + ' Poof Loot' + how + ', tracked. The tracking number is in your email.'
+                : 'We\u2019ll post ' + whom + ' Poof Loot' + how + ' ' + esc(promise) + ' and email you the tracking number.')) + '</p>' +
              '<p><b>' + bucks + '</b>' + (d.greetingCents ? ' + ' + money(d.greetingCents) + ' greeting card = <b>' + money(tot) + '</b>' : '') +
-             ', posted tracked to ' + esc(d.postTo || '') + '. Your receipt is on its way to you' + (d.ref ? ' (order ' + esc(d.ref) + ')' : '') + '.</p>' +
+             (letter ? ', posted to ' : ', posted tracked to ') + esc(d.postTo || '') + '. Your receipt is on its way to you' + (d.ref ? ' (order ' + esc(d.ref) + ')' : '') + '.</p>' +
              (d.postKind === 'greeting' ? '<p class="loot-note">Nothing goes to them by email: it\u2019s a surprise in the letterbox.</p>' : '') +
              (today() < '2027-01-04' ? '<p class="loot-note"><b>Book Bucks can be spent once the shelves open on 4 January 2027.</b></p>' : '') +
              '<p class="loot-note">It expires three years from the day we post it; the date is written on the card. No fees, ever.</p>');
