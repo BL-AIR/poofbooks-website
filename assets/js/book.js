@@ -117,3 +117,31 @@ document.addEventListener('DOMContentLoaded', function () {
     flip.parentNode.insertBefore(eb, flip.nextSibling);
   }
 });
+
+/* Reader reviews (Hyvor Talk) follow the site's light / dark mode (3 Dec 2026).
+   The box is written dark in the page; in light mode (html.lm) it's switched to a light palette, and switched
+   again whenever the visitor flips the mode. Hyvor reads its colours when it loads, so a box that has already
+   loaded is replaced by a fresh copy to repaint it. */
+(function () {
+  var LIGHT = { text: '#18122B', accent: '#C2185B', accent_text: '#FFFFFF', box: '#FFF8FB', box_text: '#18122B', box_text_light: '#4A3D6E', input: '#FFFFFF' };
+  var BORDER = { dark: '#2E2546', light: '#E7B2C7' }, STAR = { dark: '#FF5FA2', light: '#C2185B' };
+  function mode() { return document.documentElement.classList.contains('lm') ? 'light' : 'dark'; }
+  function paint() {
+    var t = mode();
+    document.querySelectorAll('hyvor-talk-comments').forEach(function (el) {
+      if ((el.getAttribute('data-poof-theme') || 'dark') === t) return;
+      var s = {};
+      try { s = JSON.parse(el.getAttribute('settings') || '{}') || {}; } catch (e) {}
+      s.ui = s.ui || {}; s.ui.color_theme = t; s.ui.box_border_color = BORDER[t];
+      s.light_palette = LIGHT; s.ratings = s.ratings || {}; s.ratings.star_color = STAR[t];
+      var fresh = el.cloneNode(false);
+      fresh.setAttribute('colors', t); fresh.setAttribute('settings', JSON.stringify(s)); fresh.setAttribute('data-poof-theme', t);
+      el.parentNode.replaceChild(fresh, el);
+    });
+  }
+  function start() {
+    paint();
+    if (window.MutationObserver) new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
