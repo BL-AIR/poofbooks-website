@@ -17,7 +17,8 @@
     f.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(f); });   // hover for a real mouse only: on phones it would swallow the tap
     f.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && document.activeElement !== b) close(f); });
     b.addEventListener('focus', function () { var k = true; try { k = b.matches(':focus-visible'); } catch (x) {} if (k) open(f); });   // keyboard focus only; a tap opens through click
-    b.addEventListener('blur', function () { close(f); });
+    b.addEventListener('blur', function (e) { if (e.relatedTarget && f.contains(e.relatedTarget)) return; close(f); });   // 4 Dec 2026: tabbing to a link in the pop-up keeps it open
+    f.addEventListener('focusout', function (e) { if (e.target !== b && !(e.relatedTarget && f.contains(e.relatedTarget))) close(f); });
     b.addEventListener('click', function (e) { e.preventDefault(); open(f); });   // a tap counts as hover too, so a click only ever opens; tap elsewhere or Escape closes
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') flags.forEach(close); });
