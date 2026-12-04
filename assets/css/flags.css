@@ -17,3 +17,17 @@ html.no-curators .flag-ai { display: none; }
 /* 4 Dec 2026: the climate flag's pop-up has a link. The bridge keeps a mouse inside the flag while it crosses the gap to the pop-up. */
 .flag-tip a { color: var(--pink, #FF5FA2); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .flag-tip::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+/* 4 Dec 2026 (evening, Blair): the Aboriginal flag flips up to the Torres Strait Islander flag every two seconds.
+   Each flag keeps its own shape (2:1 and 3:2). It pauses while its pop-up is open, and readers who ask for less motion see both flags side by side. */
+.flag > button .flip { display: block; position: relative; width: 40px; height: 20px; perspective: 160px; }
+.flip-in { position: absolute; inset: 0; transform-style: preserve-3d; animation: flag-flip 4.8s ease-in-out infinite; }
+.flag > button .flip img { position: absolute; top: 0; left: 50%; height: 20px; width: auto; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateX(-50%); }
+.flag > button .flip .flip-b { transform: translateX(-50%) rotateX(180deg); }
+@keyframes flag-flip { 0%, 41.7% { transform: rotateX(0deg); } 50%, 91.7% { transform: rotateX(180deg); } 100% { transform: rotateX(360deg); } }
+.flag:hover .flip-in, .flag.open .flip-in, .flag > button:focus-visible .flip-in { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .flag > button .flip { width: auto; display: flex; gap: 6px; perspective: none; }
+  .flip-in { position: static; display: flex; gap: 6px; animation: none; transform: none; }
+  .flag > button .flip img, .flag > button .flip .flip-b { position: static; transform: none; }
+}
+.flag-credit { display: block; margin-top: 6px; font-size: 11.5px; opacity: 0.8; }
