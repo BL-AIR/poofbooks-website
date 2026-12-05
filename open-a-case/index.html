@@ -170,7 +170,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     var v = qi.value.trim();
     try { sessionStorage.setItem('poof-case', v); } catch (e) {}
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'open_a_case_submitted', search_term: v });
+    window.dataLayer.push({ event: 'open_a_case_submitted', search_length: v.length });   // the words stay with Zoho, not Google (5 Dec 2026)
   });
 })();
 </script>

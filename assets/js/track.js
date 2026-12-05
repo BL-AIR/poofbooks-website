@@ -27,6 +27,19 @@
   var AOS_PRICE = { '9781922263988': 39.95, '9781922263971': 39.95, '9781922263933': 89.95 };
 
   function clip(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) : s; }
+  // Search terms go to Google Analytics, so strip anything personal first (5 Dec 2026): emails, web addresses, phone numbers
+  // and other long numbers (an ISBN of 10 or 13 digits is kept). Google's terms forbid sending personal information.
+  function scrub(s) {
+    s = String(s == null ? '' : s);
+    s = s.replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/\bhttps?:\/\/\S+|\bwww\.\S+/gi, '[link]');
+    return s.replace(/\+?\d[\d\s().-]{6,}\d/g, function (m) { var d = m.replace(/\D/g, ''); return isbn(d) ? m : '[number]'; });
+  }
+  function isbn(d) {   // a real ISBN passes its check digit; a phone number almost never does
+    var i, t = 0;
+    if (/^97[89]\d{10}$/.test(d)) { for (i = 0; i < 13; i++) t += +d[i] * (i % 2 ? 3 : 1); return t % 10 === 0; }
+    if (/^\d{9}[\dX]$/i.test(d)) { for (i = 0; i < 10; i++) t += (d[i].toUpperCase() === 'X' ? 10 : +d[i]) * (10 - i); return t % 11 === 0; }
+    return false;
+  }
   function clarity(name) { try { if (typeof window.clarity === 'function') window.clarity('event', name); } catch (e) {} }
   function push(event, ecommerce, extra) {
     if (ecommerce) dl.push({ ecommerce: null });           // GA4: clear the previous ecommerce object first
@@ -82,7 +95,7 @@
     clearTimeout(qs.t);
     if (!qs.term || qs.term === qs.sent) return;
     qs.sent = qs.term;
-    push('search', null, { search_term: clip(qs.term, 100), search_type: qs.type, search_results: qs.n, search_location: qs.loc });
+    push('search', null, { search_term: clip(scrub(qs.term), 100), search_type: qs.type, search_results: qs.n, search_location: qs.loc });
     if (!qs.n) clarity('search_no_results');
   }
 

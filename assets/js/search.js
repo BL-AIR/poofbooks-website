@@ -169,7 +169,7 @@ function qsStandin(w) { var s = POOF_SIC[w.h] || ['#4A3D6E', '']; return '<span 
           var cs = document.createElement('a');
           cs.className = 'qs-case'; cs.href = '/open-a-case/?q=' + encodeURIComponent(raw.trim());
           cs.textContent = 'Open a Case';
-          cs.addEventListener('click', function () { if (window.dataLayer) dataLayer.push({ event: 'open_a_case_click', search_term: raw.trim(), search_kind: r.isbn ? 'isbn' : 'text' }); });
+          cs.addEventListener('click', function () { if (window.dataLayer) dataLayer.push({ event: 'open_a_case_click', search_kind: r.isbn ? 'isbn' : 'text' }); });
           msg.appendChild(cs);
         }
         else msg.textContent = items.length === 1 ? '1 book. Press Enter to open it.' : items.length + ' books.';
