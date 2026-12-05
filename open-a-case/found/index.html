@@ -150,7 +150,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   function cold(t) { $('c-eyebrow').textContent = 'CASE GONE COLD'; $('c-h1').textContent = 'This trail has gone cold.'; $('c-stand').textContent = t; }
   if (!/^[A-Z0-9]{6,16}$/.test(ref)) { cold('That link is missing its case number. Reply to Detective Dick\u2019s email and he\u2019ll send it again.'); return; }
   Promise.all([
-    fetch(API + '/v1/case/offer?c=' + ref).then(function (r) { return r.json(); }),
+    fetch(API + '/v1/case/offer?c=' + encodeURIComponent(ref)).then(function (r) { return r.json(); }),
     fetch('/assets/data/sellable.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return {}; })
   ]).then(function (res) {
     var o = res[0], sell = res[1] || {};
